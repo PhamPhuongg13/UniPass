@@ -1,0 +1,100 @@
+@layer pages {
+  /*
+   * /partner-demo is a mock third-party site ("Avalanche Builders") that signs in
+   * with UniPass, so it deliberately uses its own dark look instead of UniPass tokens.
+   */
+  .partner-site {
+    --partner-bg: #101724;
+    --partner-text: #f6f7f9;
+    --partner-accent: #8fe4bf;
+    --partner-red: #e84142;
+    min-height: 100dvh;
+    background: var(--partner-bg);
+    color: var(--partner-text);
+    font-family: var(--font-display);
+  }
+
+  .partner-site header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-5) var(--gutter);
+    border-bottom: 1px solid rgb(255 255 255 / 0.19);
+  }
+
+  .partner-site a {
+    color: #c3f6df;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .partner-logo {
+    font-size: var(--text-sm);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+  }
+
+  .partner-hero {
+    max-width: 900px;
+    padding: clamp(56px, 11vh, 120px) var(--gutter);
+  }
+
+  .partner-hero .eyebrow {
+    color: var(--partner-accent);
+  }
+
+  .partner-hero h1 {
+    margin: 20px 0;
+    font-size: clamp(40px, 7vw, 96px);
+    line-height: 1;
+    letter-spacing: -0.045em;
+  }
+
+  .partner-hero h1 span {
+    color: var(--partner-red);
+  }
+
+  .partner-hero p {
+    max-width: 620px;
+    font-size: var(--text-lg);
+    line-height: 1.6;
+  }
+
+  .partner-hero .notice {
+    color: var(--ink);
+  }
+
+  /* 18px bold counts as large text, so white on #e84142 (3.9:1) meets AA. */
+  .partner-button {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 56px;
+    margin-top: 18px;
+    padding: 0 24px;
+    background: var(--partner-red);
+    border: 2px solid #fff;
+    box-shadow: 5px 5px 0 #fff;
+    color: #fff;
+    font: 700 var(--text-lg) / 1.2 var(--font-display);
+    transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+  }
+
+  .partner-button:hover {
+    transform: translate(2px, 2px);
+    box-shadow: 3px 3px 0 #fff;
+  }
+
+  .partner-button:focus-visible {
+    outline-color: var(--partner-accent);
+  }
+
+  /* The same button embedded in the UniPass home demo. */
+  .home-partner .partner-button {
+    background: var(--ink);
+    border-color: var(--ink);
+    box-shadow: 4px 4px 0 var(--lime);
+  }
+}

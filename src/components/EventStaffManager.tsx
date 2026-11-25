@@ -1,5 +1,6 @@
 "use client";
 
+import { Notice } from "@/components/ui/Notice";
 import { useEffect, useState } from "react";
 import { useUniPassWallet } from "@/components/WalletProvider";
 import { getAddress } from "ethers";
@@ -61,9 +62,9 @@ export function EventStaffManager({ metadataEventId, chainEventId, organizerWall
   return <section className="tool-panel" aria-labelledby="event-staff-title">
     <h2 id="event-staff-title">Check-in staff</h2>
     <p>Permissions are recorded on EventManager V2 per event. Only the organizer wallet can add or remove staff.</p>
-    <div className="staff-add-row"><label className="field">Staff wallet address<input value={walletInput} onChange={event => setWalletInput(event.target.value)} autoComplete="off" spellCheck={false} placeholder="0x…" /></label><button className="button button-dark" type="button" disabled={busy || Boolean(pending) || !walletInput.trim()} onClick={() => void setPermission(walletInput, true)}>{busy ? "Confirming…" : "Add staff"}</button></div>
-    {pending && <div className="notice warning" role="status"><p>Transaction sent. Hash: {pending.chainTx}</p><button className="button button-light" type="button" disabled={busy} onClick={() => { setBusy(true); void sync(pending).catch(cause => setError(cause instanceof Error ? cause.message : "Could not sync.")).finally(() => setBusy(false)); }}>Retry sync</button></div>}
+    <div className="staff-add-row"><label className="field">Staff wallet address<input value={walletInput} onChange={event => setWalletInput(event.target.value)} autoComplete="off" spellCheck={false} placeholder="0x…" /></label><button className="button button-dark" type="button" disabled={busy || Boolean(pending) || !walletInput.trim()} aria-busy={busy} onClick={() => void setPermission(walletInput, true)}>{busy ? "Confirming…" : "Add staff"}</button></div>
+    {pending && <Notice tone="warning"><p>Transaction sent. Hash: {pending.chainTx}</p><button className="button button-light" type="button" disabled={busy} onClick={() => { setBusy(true); void sync(pending).catch(cause => setError(cause instanceof Error ? cause.message : "Could not sync.")).finally(() => setBusy(false)); }}>Retry sync</button></Notice>}
     {staff.length > 0 ? <ul className="staff-list">{staff.map(item => <li key={item.wallet}><code>{item.wallet}</code><button className="button button-light" type="button" disabled={busy || Boolean(pending)} onClick={() => void setPermission(item.wallet, false)}>Revoke</button></li>)}</ul> : <p className="seed-note">No authorized staff yet.</p>}
-    {message && <p className="notice success" role="status">{message}</p>}{error && <p className="notice warning" role="alert">{error}</p>}
+    {message && <Notice tone="success">{message}</Notice>}{error && <Notice tone="danger">{error}</Notice>}
   </section>;
 }

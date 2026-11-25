@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 import Image from "next/image";
 import { ArrowUpRight, MapPin } from "lucide-react";
 import { eligibilityLabel } from "@/lib/schools";

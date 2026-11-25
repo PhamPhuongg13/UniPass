@@ -1,10 +1,12 @@
 "use client";
 
+import { Notice } from "@/components/ui/Notice";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Copy, Upload } from "lucide-react";
 import { useUniPassWallet } from "@/components/WalletProvider";
 import { zkEmailAddress, zkEmailContract, zkEmailInterface } from "@/lib/contracts/zkemail";
+import { txUrl } from "@/lib/explorer";
 
 type Challenge = { subject: string; body: string; expiresAt: string };
 const PROGRAM_VKEY = "0x0084f70cf44dfbe813c34e00c2f9316f5bb751f3bc98bdd65a76c7ebbe8e49d3";
@@ -96,8 +98,8 @@ export function ZkEmailProof({ wallet }: { wallet: string }) {
     <button className="button button-light" type="button" disabled={busy} onClick={() => void createChallenge()}>Create email challenge</button>
     {challenge && <div className="student-challenge-card"><div className="student-template-row"><b>Subject</b><code>{challenge.subject}</code><button type="button" aria-label="Copy subject" onClick={() => void navigator.clipboard.writeText(challenge.subject)}><Copy size={15}/></button></div><div className="student-template-body"><b>Body</b><pre>{challenge.body}</pre><button type="button" onClick={() => void navigator.clipboard.writeText(challenge.body)}>Copy body</button></div><p>Send from your school mailbox to your own inbox, then download the original .eml.</p></div>}
     <label className="student-file-picker"><Upload size={18}/><span><b>{file ? "Original email selected" : "Choose original email (.eml)"}</b><small>Maximum 2 MB</small></span><input type="file" accept=".eml,message/rfc822" disabled={!challenge || busy} onChange={event => setFile(event.target.files?.[0] ?? null)}/></label>
-    <button className="button button-dark student-proof-button" type="button" disabled={!file || !challenge || busy} onClick={() => void verifyZkEmail()}>{busy ? "Working…" : "Generate proof and verify on Avalanche"}</button>
-    {sentHash && <p><a href={`https://testnet.snowtrace.io/tx/${sentHash}`} target="_blank" rel="noopener noreferrer">View transaction on Snowtrace ↗</a> <button type="button" disabled={busy} onClick={() => void saveReceipt(sentHash).catch(cause => setError(cause instanceof Error ? cause.message : "Could not save transaction."))}>Check transaction again</button></p>}
-    {status && <p className="notice success" role="status">{status}</p>}{error && <p className="notice warning" role="alert">{error}</p>}
+    <button className="button button-dark student-proof-button" type="button" disabled={!file || !challenge || busy} aria-busy={busy} onClick={() => void verifyZkEmail()}>{busy ? "Working…" : "Generate proof and verify on Avalanche"}</button>
+    {sentHash && <p><a href={txUrl(sentHash)} target="_blank" rel="noopener noreferrer">View transaction on Snowtrace ↗</a> <button type="button" disabled={busy} onClick={() => void saveReceipt(sentHash).catch(cause => setError(cause instanceof Error ? cause.message : "Could not save transaction."))}>Check transaction again</button></p>}
+    {status && <Notice tone="success">{status}</Notice>}{error && <Notice tone="danger">{error}</Notice>}
   </details>;
 }

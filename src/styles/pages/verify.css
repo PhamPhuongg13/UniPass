@@ -1,0 +1,264 @@
+@layer pages {
+  /* ---------- /verify-student ---------- */
+  .student-verify {
+    max-width: 880px;
+    padding: clamp(20px, 4vw, 40px);
+    background: var(--surface);
+    border: var(--border);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-lg);
+  }
+
+  .student-verify > .stepper:first-child {
+    margin-top: 0;
+  }
+
+  .student-verify > .notice {
+    margin-top: var(--space-4);
+  }
+
+  .verify-step {
+    display: grid;
+    gap: var(--space-4);
+    max-width: 640px;
+  }
+
+  .verify-step h2 {
+    margin: 0;
+    font-size: var(--text-xl);
+  }
+
+  .verify-step > p {
+    margin: 0;
+    color: var(--muted);
+  }
+
+  .verify-step .notice {
+    margin: 0;
+  }
+
+  .verify-inline-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-3);
+    align-items: end;
+  }
+
+  .or-divider {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    color: var(--muted);
+    font: 500 var(--text-xs) / 1 var(--font-mono);
+    letter-spacing: var(--tracking-eyebrow);
+    text-transform: uppercase;
+  }
+
+  .or-divider::before,
+  .or-divider::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--line);
+  }
+
+  .verify-back {
+    justify-self: start;
+    padding: 0;
+    background: none;
+    border: 0;
+    color: var(--muted);
+    font-size: var(--text-sm);
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    min-height: 44px;
+  }
+
+  .verify-back:hover {
+    color: var(--ink);
+  }
+
+  .verify-done {
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr);
+    gap: var(--space-4);
+    align-items: start;
+    padding: var(--space-5);
+    background: var(--success-bg);
+    border: var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-md);
+  }
+
+  .verify-done-icon {
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    background: var(--mint);
+    border: var(--border);
+    border-radius: 50%;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .verify-done h2 {
+    margin: 0 0 var(--space-1);
+    font-size: var(--text-xl);
+  }
+
+  .verify-done p {
+    margin: 0;
+  }
+
+  .verify-done .actions {
+    margin-top: var(--space-4);
+  }
+
+  .verify-fallback {
+    margin-top: var(--space-6);
+  }
+
+  .verify-fallback > :not(summary) {
+    color: var(--ink);
+  }
+
+  /* ---------- Signed-email / zkEmail challenge (shared with ZkEmailProof) ---------- */
+  .student-challenge-card {
+    margin: var(--space-5) 0;
+    padding: 18px;
+    background: var(--paper);
+    border: var(--border);
+    border-radius: 14px;
+    box-shadow: var(--shadow-md);
+  }
+
+  .student-challenge-card > .eyebrow {
+    margin-bottom: var(--space-3);
+  }
+
+  .student-template-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: 48px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .student-template-row > b {
+    flex: 0 0 74px;
+    font-size: 13px;
+  }
+
+  .student-template-row > code {
+    flex: 1;
+    min-width: 0;
+    font: 500 13px / 1.5 var(--font-mono);
+    overflow-wrap: anywhere;
+  }
+
+  .student-template-row > button {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    background: var(--surface);
+    border: 1.5px solid var(--ink);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .student-template-row > button:hover {
+    background: var(--lime);
+  }
+
+  .student-template-body pre {
+    margin: var(--space-3) 0 4px;
+    padding: var(--space-3);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    font: 500 13px / 1.7 var(--font-mono);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .student-challenge-card .seed-note {
+    margin: 14px 0 0;
+  }
+
+  .student-file-picker {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin: 18px 0 14px;
+    padding: var(--space-4);
+    background: var(--surface);
+    border: var(--bw) dashed var(--ink);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+  }
+
+  .student-file-picker:hover {
+    background: var(--surface-tint);
+  }
+
+  .student-file-picker > span {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .student-file-picker b {
+    overflow: hidden;
+    font-size: var(--text-sm);
+    text-overflow: ellipsis;
+  }
+
+  .student-file-picker small {
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  .student-file-picker input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .student-file-picker:focus-within {
+    outline: var(--focus);
+    outline-offset: 3px;
+  }
+
+  .student-proof-button {
+    width: 100%;
+  }
+
+  @media (max-width: 768px) {
+    .student-verify {
+      box-shadow: var(--shadow-md);
+    }
+
+    .verify-inline-form {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .verify-done {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .student-template-row > b {
+      flex-basis: 56px;
+    }
+
+    .student-challenge-card {
+      padding: 14px;
+    }
+  }
+}

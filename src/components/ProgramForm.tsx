@@ -3,6 +3,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { parseUnits } from "ethers";
 import { EligibilityPicker } from "@/components/EligibilityPicker";
+import { Field } from "@/components/ui/Field";
+import { Notice } from "@/components/ui/Notice";
 const paths: Record<string,string> = { GIVEAWAY:"giveaways", SCHOLARSHIP:"scholarships", DISCOUNT:"discounts", ECOSYSTEM:"ecosystem" };
 export function ProgramForm({ kind }: { kind: "GIVEAWAY"|"SCHOLARSHIP"|"DISCOUNT"|"ECOSYSTEM" }) {
   const router = useRouter(); const [eligibility,setEligibility] = useState(kind === "SCHOLARSHIP" || kind === "ECOSYSTEM" ? "STUDENT" : "OPEN"); const [busy,setBusy] = useState(false); const [error,setError] = useState("");
@@ -15,10 +17,53 @@ export function ProgramForm({ kind }: { kind: "GIVEAWAY"|"SCHOLARSHIP"|"DISCOUNT
       const response = await fetch("/api/programs", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body) }); const result = await response.json(); if (!response.ok) throw new Error(result.error||"Could not create program."); router.push(`/${paths[kind]}/${result.program.slug}`); router.refresh();
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not create program."); } finally { setBusy(false); }
   }
-  return <form action={submit} className="tool-panel"><div className="form-grid"><label className="field full">Program title<input name="title" minLength={3} maxLength={100} required placeholder={kind === "ECOSYSTEM" ? "Avalanche Builder Quest" : kind === "SCHOLARSHIP" ? "Student Builder Scholarship" : kind === "DISCOUNT" ? "Campus cafe offer" : "Welcome giveaway"}/></label><label className="field full">Description<textarea name="description" minLength={10} maxLength={2000} required placeholder="What will students receive?"/></label><label className="field">Sponsor or organizer<input name="sponsor" minLength={2} maxLength={100} required/></label><label className="field">Maximum stamps<input name="cap" type="number" min={1} max={1000000} required/></label><label className="field full">Closes at · Vietnam time<input name="closesAt" type="datetime-local" required/></label>
-  {kind === "GIVEAWAY" && <label className="field">tUSDC per claim<input name="amountPerClaim" type="number" min="0.000001" step="0.000001" defaultValue="5" required/></label>}
-  {kind === "SCHOLARSHIP" && <><label className="field">Award · tUSDC<input name="awardAmount" type="number" min="0.000001" step="0.000001" required/></label><label className="field full">Question for applicants<input name="questionPrompt" minLength={5} maxLength={300} required/></label></>}
-  {kind === "DISCOUNT" && <><label className="field">Brand<input name="brand" required/></label><label className="field">Discount offer<input name="discountText" required/></label><label className="field full">Terms<textarea name="terms" required/></label></>}
-  {kind === "ECOSYSTEM" && <><label className="field">Partner name<input name="partnerName" required/></label><label className="field full">Allowed callback URLs, separated by commas<input name="redirectAllowList" required placeholder="https://partner.example/callback"/></label><label className="field full">Quest text<input name="questText" required/></label></>}
-  <EligibilityPicker eligibility={eligibility} onChange={setEligibility}/></div>{error && <p className="notice warning" role="alert">{error}</p>}<button className="button button-dark" disabled={busy}>{busy ? "Creating on Avalanche…" : "Create program"}</button></form>;
+  const titlePlaceholder = kind === "ECOSYSTEM" ? "Avalanche Builder Quest" : kind === "SCHOLARSHIP" ? "Student Builder Scholarship" : kind === "DISCOUNT" ? "Campus cafe offer" : "Welcome giveaway";
+  return (
+    <form action={submit} className="tool-panel form-stack">
+      <fieldset className="form-section">
+        <legend>Basics</legend>
+        <Field full label="Program title">{a11y => <input {...a11y} name="title" minLength={3} maxLength={100} required placeholder={titlePlaceholder} />}</Field>
+        <Field full label="Description">{a11y => <textarea {...a11y} name="description" minLength={10} maxLength={2000} required placeholder="What will students receive?" />}</Field>
+        <Field label="Sponsor or organizer">{a11y => <input {...a11y} name="sponsor" minLength={2} maxLength={100} required />}</Field>
+      </fieldset>
+
+      <fieldset className="form-section">
+        <legend>Limits</legend>
+        <Field label="Maximum stamps" help="One stamp per passport. The contract stops at this number.">{a11y => <input {...a11y} name="cap" type="number" min={1} max={1000000} required />}</Field>
+        <Field label="Closes at" help="Vietnam time (UTC+7).">{a11y => <input {...a11y} name="closesAt" type="datetime-local" required />}</Field>
+        {kind === "GIVEAWAY" && <Field label="tUSDC per claim" help="Test USDC on Fuji, paid from the program budget.">{a11y => <input {...a11y} name="amountPerClaim" type="number" min="0.000001" step="0.000001" defaultValue="5" required />}</Field>}
+        {kind === "SCHOLARSHIP" && <Field label="Award · tUSDC" help="Paid to each approved applicant.">{a11y => <input {...a11y} name="awardAmount" type="number" min="0.000001" step="0.000001" required />}</Field>}
+      </fieldset>
+
+      {kind === "SCHOLARSHIP" && (
+        <fieldset className="form-section">
+          <legend>Application</legend>
+          <Field full label="Question for applicants">{a11y => <input {...a11y} name="questionPrompt" minLength={5} maxLength={300} required />}</Field>
+        </fieldset>
+      )}
+      {kind === "DISCOUNT" && (
+        <fieldset className="form-section">
+          <legend>Offer</legend>
+          <Field label="Brand">{a11y => <input {...a11y} name="brand" required />}</Field>
+          <Field label="Discount offer">{a11y => <input {...a11y} name="discountText" required placeholder="20% off any drink" />}</Field>
+          <Field full label="Terms">{a11y => <textarea {...a11y} name="terms" required />}</Field>
+        </fieldset>
+      )}
+      {kind === "ECOSYSTEM" && (
+        <fieldset className="form-section">
+          <legend>Partner integration</legend>
+          <Field label="Partner name">{a11y => <input {...a11y} name="partnerName" required />}</Field>
+          <Field full label="Allowed callback URLs" help="Separate with commas. Students are only sent back to these URLs.">{a11y => <input {...a11y} name="redirectAllowList" required placeholder="https://partner.example/callback" />}</Field>
+          <Field full label="Quest text">{a11y => <input {...a11y} name="questText" required />}</Field>
+        </fieldset>
+      )}
+
+      <EligibilityPicker eligibility={eligibility} onChange={setEligibility} />
+
+      {error && <Notice tone="danger">{error}</Notice>}
+      <div className="form-actions">
+        <button className="button button-dark" type="submit" disabled={busy} aria-busy={busy}>{busy ? "Creating on Avalanche…" : "Create program"}</button>
+      </div>
+    </form>
+  );
 }

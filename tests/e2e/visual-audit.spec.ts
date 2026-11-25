@@ -1,22 +1,41 @@
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
-const routes = ["/", "/discover", "/events/build-night", "/my-events", "/tickets/1", "/verify-student", "/profile", "/organizer", "/organizer/events/new", "/organizer/events/demo", "/organizer/events/demo/check-in"];
+const routes = [
+  "/", "/discover", "/my-events", "/tickets/1", "/verify-student", "/profile", "/my-passport",
+  "/polls", "/polls/new", "/giveaways", "/giveaways/new", "/scholarships", "/discounts", "/ecosystem",
+  "/developers", "/connect", "/organizer", "/organizer/events/new", "/organizer/events/demo", "/organizer/events/demo/check-in",
+];
+
+// Detail pages depend on seeded data, so take the first item each list page links to (if any).
+const detailSources = [["/discover", "/events/"], ["/polls", "/polls/"], ["/giveaways", "/giveaways/"], ["/scholarships", "/scholarships/"], ["/discounts", "/discounts/"], ["/ecosystem", "/ecosystem/"]] as const;
+const widths = [195, 260, 312, 320, 360, 375, 390, 414, 768, 1024, 1280, 1440];
+
+async function expectFitsEveryWidth(page: Page, route: string) {
+  const response = await page.goto(route, { waitUntil: "domcontentloaded", timeout: 90_000 });
+  expect(response?.status(), route).toBe(200);
+  await expect(page.locator("body")).toBeVisible();
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: 900 });
+    const overflow = await page.evaluate(() => ({
+      hasOverflow: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
+      elements: [...document.querySelectorAll("body *")].filter(element => { const rect = element.getBoundingClientRect(); return rect.right > document.documentElement.clientWidth + 2 && getComputedStyle(element).position !== "absolute"; }).slice(0, 8).map(element => ({ tag: element.tagName, className: String((element as HTMLElement).className), right: Math.round(element.getBoundingClientRect().right) })),
+    }));
+    expect(overflow.hasOverflow, `horizontal overflow on ${route} at ${width}px: ${JSON.stringify(overflow.elements)}`).toBe(false);
+  }
+}
 
 test("public and organizer routes render and fit viewport widths", async ({ page }) => {
-  for (const route of routes) {
-    const response = await page.goto(route, { waitUntil: "domcontentloaded", timeout: 90_000 });
-    expect(response?.status(), route).toBe(200);
-    await expect(page.locator("body")).toBeVisible();
-    for (const width of [195, 260, 312, 320, 360, 375, 390, 414, 768, 1024, 1280, 1440]) {
-      await page.setViewportSize({ width, height: 900 });
-      const overflow = await page.evaluate(() => ({
-        hasOverflow: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
-        elements: [...document.querySelectorAll("body *")].filter(element => { const rect = element.getBoundingClientRect(); return rect.right > document.documentElement.clientWidth + 2 && getComputedStyle(element).position !== "absolute"; }).slice(0, 8).map(element => ({ tag: element.tagName, className: String((element as HTMLElement).className), right: Math.round(element.getBoundingClientRect().right) })),
-      }));
-      expect(overflow.hasOverflow, `horizontal overflow on ${route} at ${width}px: ${JSON.stringify(overflow.elements)}`).toBe(false);
-    }
+  for (const route of routes) await expectFitsEveryWidth(page, route);
+});
+
+test("detail pages linked from list pages fit viewport widths", async ({ page }) => {
+  for (const [list, prefix] of detailSources) {
+    await page.goto(list, { waitUntil: "domcontentloaded", timeout: 90_000 });
+    const hrefs = await page.locator(`main a[href^="${prefix}"]`).evaluateAll(links => links.map(link => link.getAttribute("href") ?? ""));
+    const detail = hrefs.find(href => !/\/(new|manage|redeem)$/.test(href));
+    if (detail) await expectFitsEveryWidth(page, detail);
   }
 });
 
@@ -28,19 +47,23 @@ test("ticket detail does not request wallet access before explicit action", asyn
     Object.defineProperty(window, "ethereum", { value: { request: async ({ method }: { method: string }) => { calls.push(method); return []; }, on() {}, removeListener() {} } });
   });
   await page.goto("/tickets/1");
-  await expect(page.getByRole("button", { name: "Xác minh quyền sở hữu" })).toBeVisible();
-  await expect(page.getByRole("button", { name: /Tạo mã check-in/ })).toHaveCount(0);
-  await expect(page.getByText("Kết nối và đăng nhập ví để xem vé.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Verify ownership" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /check-in code/i })).toHaveCount(0);
+  await expect(page.getByText("Connect and sign in to view the ticket.")).toBeVisible();
   requested.push(...await page.evaluate(() => (window as unknown as { __walletCalls: string[] }).__walletCalls));
-  expect(requested).toEqual([]);
+  // Privy probes an injected wallet with the silent eth_accounts; only prompting methods count as a request.
+  const prompting = ["eth_requestAccounts", "wallet_requestPermissions", "personal_sign", "eth_sign", "eth_signTypedData_v4", "eth_sendTransaction"];
+  expect(requested.filter((method) => prompting.includes(method))).toEqual([]);
 });
 
 test("student verification page keeps verification unavailable without a wallet session", async ({ page }) => {
   await page.goto("/verify-student");
-  await expect(page.getByRole("heading", { name: /Email của bạn/ })).toBeVisible();
-  await expect(page.getByText(/Kết nối và đăng nhập ví Fuji/)).toBeVisible();
-  await expect(page.getByText(/chưa xác nhận tư cách sinh viên/)).toBeVisible();
-  await expect(page.getByRole("button", { name: /Tạo proof cục bộ/ })).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 1, name: /Get your UniPass/ })).toBeVisible();
+  // With Privy configured the stepper waits on sign-in; without it the page says sign-in is unavailable.
+  await expect(page.getByRole("heading", { level: 2, name: "Sign in to UniPass" }).or(page.getByText(/isn't configured on this deployment/))).toBeVisible();
+  for (const name of ["Send code", "Link email", "Confirm school email", "Generate proof and verify on Avalanche"]) {
+    await expect(page.getByRole("button", { name })).toHaveCount(0);
+  }
 });
 
 test("capture key routes at desktop and mobile sizes and browser zoom levels", async ({ page }) => {

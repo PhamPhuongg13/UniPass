@@ -1,16 +1,29 @@
-import Link from "next/link";
-import { SiteHeader } from "@/components/SiteHeader";
+import Link from "@/components/ui/AppLink";
+import { ExternalLink, ShieldCheck, WalletCards } from "lucide-react";
+import { PageShell } from "@/components/layout/PageShell";
+import { PassportCard, type PassportStamp } from "@/components/passport/PassportCard";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { KindIcon, kindLabel } from "@/components/ui/KindIcon";
 import { WalletTickets } from "@/components/WalletTickets";
 import { db } from "@/lib/db";
 import { getSessionWallet } from "@/lib/auth";
 import { schoolLabel } from "@/lib/schools";
+import { txUrl } from "@/lib/explorer";
 import { pollAddress } from "@/lib/contracts/poll";
 import { programAddress } from "@/lib/contracts/program";
 import { readZkAttestation } from "@/lib/contracts/zkemail";
 import { ZkEmailProof } from "@/components/ZkEmailProof";
 import { icmConfigured, readIcmStatus } from "@/lib/icm/contracts";
 import { derivePollNullifier, deriveProgramNullifier, deriveWalletNullifier, getNullifierSecret } from "@/lib/eligibility/nullifier.mjs";
+
 export const dynamic = "force-dynamic";
+
+type HistoryItem = { key: string; kind: string; title: string; note: string; href?: string; txHash?: string | null; at?: Date | null };
+
+const programPath: Record<string, string> = { GIVEAWAY: "giveaways", SCHOLARSHIP: "scholarships", DISCOUNT: "discounts", ECOSYSTEM: "partner-demo" };
+const shortDate = (value: Date) => new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "Asia/Ho_Chi_Minh" }).format(value);
+const period = <span className="headline-period">.</span>;
+
 export default async function Passport() {
   const wallet = await getSessionWallet().catch(()=>null);
   const eligibility = wallet ? await db.studentEligibility.findUnique({where:{wallet}}).catch(()=>null) : null;
@@ -26,5 +39,86 @@ export default async function Passport() {
   const programs = wallet && programAddress() ? await db.program.findMany({ where: { chainProgramId: { not: null } }, select: { id: true, chainProgramId: true, eligibility: true } }).catch(()=>[]) : [];
   const programNullifiers = wallet && programAddress() ? programs.map(program => ({ programId: program.id, nullifier: deriveProgramNullifier(getNullifierSecret(), program.eligibility === "OPEN" ? deriveWalletNullifier(getNullifierSecret(), wallet) : eligibility?.emailNullifier ?? deriveWalletNullifier(getNullifierSecret(), wallet), { chainId: 43113, contract: programAddress()!, programId: program.chainProgramId! }) })) : [];
   const programStamps = programNullifiers.length ? await db.programStamp.findMany({ where: { OR: programNullifiers }, include: { program: { select: { kind: true, title: true, slug: true } } }, orderBy: { createdAt: "desc" } }).catch(()=>[]) : [];
-  return <><SiteHeader/><main className="subpage page-arrive"><p className="eyebrow">STUDENT PASSPORT</p><h1>My passport<span className="headline-period">.</span></h1>{!wallet?<div className="tool-panel"><h2>Sign in to view your passport</h2><p>Use the Sign in button in the header.</p></div>:<><div className="tool-panel"><h2>{active?"Verified student":"Passport not verified"}</h2>{active?<><p><b>School:</b> {schoolLabel(eligibility!.senderDomain)}</p><p><b>Valid until:</b> {new Intl.DateTimeFormat("en-GB",{dateStyle:"long",timeZone:"Asia/Ho_Chi_Minh"}).format(eligibility!.expiresAt)}</p></>:<Link className="button button-dark" href="/verify-student">Get your UniPass</Link>}</div>{active && (zkStamp ? <div className="tool-panel"><h2>❄ ZK-verified on Avalanche · {zkStamp.domain}</h2><p>Checked on-chain by the SP1 verifier. Your email address is not on-chain.</p>{zkStamp.txHash && <p><a href={`https://testnet.snowtrace.io/tx/${zkStamp.txHash}`} target="_blank" rel="noopener noreferrer">View proof transaction on Snowtrace ↗</a></p>}</div> : <ZkEmailProof wallet={wallet}/>)}<section className="passport-history"><h2>Your stamps</h2>{l1Stamp?.claimedAt ? <div className="tool-panel"><b>✳ UniPass L1 · Campus Quest</b><p>Claimed on UniPass L1; returned to your Fuji passport through Avalanche ICM.</p>{l1Stamp.fujiDeliveryTx && <p><a href={`https://testnet.snowtrace.io/tx/${l1Stamp.fujiDeliveryTx}`} target="_blank" rel="noopener noreferrer">View return transaction on Snowtrace ↗</a></p>}</div> : null}{tickets.map(ticket=><div className="tool-panel" key={`ticket-${ticket.id}`}><b>🎟️ Event · <Link href={`/events/${ticket.event.slug}`}>{ticket.event.title}</Link></b>{ticket.chainTx&&<p><a href={`https://testnet.snowtrace.io/tx/${ticket.chainTx}`} target="_blank" rel="noopener noreferrer">View stamp on Snowtrace ↗</a></p>}</div>)}{votes.map(vote=><div className="tool-panel" key={`vote-${vote.id}`}><b>🗳️ Poll · <Link href={`/polls/${vote.poll.slug}`}>{vote.poll.title}</Link></b><p><a href={`https://testnet.snowtrace.io/tx/${vote.chainTx}`} target="_blank" rel="noopener noreferrer">View stamp on Snowtrace ↗</a></p></div>)}{programStamps.map(stamp=><div className="tool-panel" key={`program-${stamp.id}`}><b>{({GIVEAWAY:"🎁",SCHOLARSHIP:"🎓",DISCOUNT:"🏷️",ECOSYSTEM:"✳️"} as Record<string,string>)[stamp.program.kind]} {stamp.program.kind.toLowerCase()} · <Link href={`/${({GIVEAWAY:"giveaways",SCHOLARSHIP:"scholarships",DISCOUNT:"discounts",ECOSYSTEM:"partner-demo"} as Record<string,string>)[stamp.program.kind]}/${stamp.program.kind==="ECOSYSTEM"?"":stamp.program.slug}`}>{stamp.program.title}</Link></b><p><a href={`https://testnet.snowtrace.io/tx/${stamp.chainTx}`} target="_blank" rel="noopener noreferrer">View stamp on Snowtrace ↗</a></p></div>)}{!tickets.length&&!votes.length&&!programStamps.length&&!l1Stamp?.claimedAt&&<p>No stamps yet. <Link href="/discover">Browse events</Link> or <Link href="/polls">vote in a poll</Link>.</p>}</section><h2>Event tickets</h2><WalletTickets walletAddress={wallet}/></>}</main></>;
+
+  if (!wallet) {
+    return (
+      <PageShell eyebrow="STUDENT PASSPORT" title={<>My passport{period}</>}>
+        <EmptyState icon={WalletCards} title="Sign in to view your passport" primary={{ href: "/verify-student", label: "Get your UniPass" }} secondary={{ href: "/discover", label: "Browse events" }}>
+          Use the Sign in button at the top of the page.
+        </EmptyState>
+      </PageShell>
+    );
+  }
+
+  // One list for every stamp source, newest first. Items without a date keep their place at the end.
+  const history: HistoryItem[] = [
+    ...(l1Stamp?.claimedAt ? [{ key: "l1", kind: "ecosystem", title: "UniPass L1 · Campus Quest", note: "Returned to Fuji through Avalanche ICM", txHash: l1Stamp.fujiDeliveryTx, at: new Date(l1Stamp.claimedAt * 1000) }] : []),
+    ...tickets.map(ticket => ({ key: `ticket-${ticket.id}`, kind: "event", title: ticket.event.title, note: "Event ticket", href: `/events/${ticket.event.slug}`, txHash: ticket.chainTx, at: ticket.mintedAt })),
+    ...votes.map(vote => ({ key: `vote-${vote.id}`, kind: "poll", title: vote.poll.title, note: "Poll vote", href: `/polls/${vote.poll.slug}`, txHash: vote.chainTx, at: vote.createdAt })),
+    ...programStamps.map(stamp => ({ key: `program-${stamp.id}`, kind: stamp.program.kind.toLowerCase(), title: stamp.program.title, note: kindLabel(stamp.program.kind), href: `/${programPath[stamp.program.kind]}/${stamp.program.kind === "ECOSYSTEM" ? "" : stamp.program.slug}`, txHash: stamp.chainTx, at: stamp.createdAt })),
+  ].sort((a, b) => (b.at?.getTime() ?? 0) - (a.at?.getTime() ?? 0));
+  const cardStamps: PassportStamp[] = history.slice(0, 4).map(item => ({ key: item.key, title: item.title, kind: item.kind, txHash: item.txHash, note: item.note }));
+
+  return (
+    <PageShell
+      eyebrow="STUDENT PASSPORT"
+      title={<>My passport{period}</>}
+      lede={active ? "Every stamp below is a transaction on Avalanche Fuji. Your email never is." : "Verify your school email to unlock student-only events, polls and programs."}
+      wide
+    >
+      <div className="passport-layout">
+        <PassportCard
+          heading={active ? "Verified student" : "Not verified yet"}
+          school={active ? schoolLabel(eligibility!.senderDomain) : "No school yet"}
+          status={active ? "Verified" : "Unverified"}
+          expiresAt={active ? eligibility!.expiresAt : null}
+          wallet={wallet}
+          zkDomain={zkStamp?.domain}
+          stamps={cardStamps}
+          stampCountLabel={`${history.length} total`}
+          footer={active ? undefined : <Link className="button button-dark button-block" href="/verify-student">Verify school email</Link>}
+        />
+
+        <div className="passport-side">
+          {active && (zkStamp ? (
+            <div className="card card-tint">
+              <div className="list-card-top">
+                <h2 className="aside-title">ZK-verified · {zkStamp.domain}</h2>
+                <KindIcon kind="zk" size="sm" />
+              </div>
+              <p>Checked on-chain by the SP1 verifier. Your email address is not on-chain.</p>
+              {zkStamp.txHash && <a className="text-link" href={txUrl(zkStamp.txHash)} target="_blank" rel="noopener noreferrer">View proof transaction <ExternalLink size={14} aria-hidden="true" /></a>}
+            </div>
+          ) : <ZkEmailProof wallet={wallet} />)}
+
+          <section className="card" aria-labelledby="stamp-history">
+            <h2 id="stamp-history" className="aside-title">Stamp history · {history.length}</h2>
+            {history.length ? (
+              <ol className="timeline">
+                {history.map(item => (
+                  <li className="timeline-item" key={item.key}>
+                    <KindIcon kind={item.kind} size="sm" />
+                    <div>
+                      <b>{item.href ? <Link href={item.href}>{item.title}</Link> : item.title}</b>
+                      <small>{item.note}{item.at ? ` · ${shortDate(item.at)}` : ""}</small>
+                    </div>
+                    {item.txHash ? <a className="text-link" href={txUrl(item.txHash)} target="_blank" rel="noopener noreferrer">View tx <ExternalLink size={14} aria-hidden="true" /><span className="sr-only"> for {item.title} (opens Snowtrace)</span></a> : <span />}
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <EmptyState headingLevel={3} icon={ShieldCheck} title="No stamps yet" primary={{ href: "/discover", label: "Browse events" }} secondary={{ href: "/polls", label: "Vote in a poll" }}>
+                Register for an event or vote in a poll to get your first stamp.
+              </EmptyState>
+            )}
+          </section>
+        </div>
+      </div>
+
+      <section className="passport-section" aria-labelledby="tickets-title">
+        <h2 id="tickets-title">Event tickets</h2>
+        <WalletTickets walletAddress={wallet} />
+      </section>
+    </PageShell>
+  );
 }

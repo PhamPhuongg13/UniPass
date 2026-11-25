@@ -1,8 +1,9 @@
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 import Image from "next/image";
-import { ArrowLeft, ArrowRight, CalendarDays, MapPin, TicketCheck, WalletCards } from "lucide-react";
+import { notFound } from "next/navigation";
+import { ArrowRight, CalendarDays, CalendarPlus, ChevronRight, Download, MapPin, Plus, ScanLine, Search, TicketCheck, WalletCards } from "lucide-react";
 import { Contract } from "ethers";
-import { SiteHeader } from "@/components/SiteHeader";
+import { PageShell } from "@/components/layout/PageShell";
 import { EventDraftForm } from "@/components/EventDraftForm";
 import { db } from "@/lib/db";
 import { getSessionWallet } from "@/lib/auth";
@@ -18,60 +19,454 @@ import { PublishEventOnChainButton } from "@/components/PublishEventOnChainButto
 import { TicketDetailClient } from "@/components/TicketDetailClient";
 import { EventStaffManager } from "@/components/EventStaffManager";
 import { StudentEmailVerification } from "@/components/StudentEmailVerification";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { FilterChip } from "@/components/ui/FilterChip";
+import { PendingRegion } from "@/components/layout/PendingRegion";
+import { Notice } from "@/components/ui/Notice";
+import { ProgressBar } from "@/components/ui/ProgressBar";
+import { ScrollSpyNav } from "@/components/ui/ScrollSpyNav";
 import { canCheckInEvent } from "@/lib/contracts/check-in-staff";
 import { createReadOnlyFujiProvider, EVENT_MANAGER_ADDRESS } from "@/lib/contracts/chain";
+import { shortHash } from "@/lib/explorer";
 import { eligibilityLabel, schoolLabel } from "@/lib/schools";
 
-function Cards({items}:{items:EventCardData[]}) { return <div className="subpage-grid">{items.map(event => <EventTile key={event.id} event={event}/>)}</div>; }
-function Shell({children}:{children:React.ReactNode}) { return <><SiteHeader/><main className="subpage page-arrive">{children}<p style={{marginTop:40}}><Link className="text-link" href="/"><ArrowLeft size={15}/> Back to home</Link></p></main><footer><Link href="/" className="brand"><span className="brand-mark">u.</span><span>uni<span className="brand-heavy">pass</span></span></Link><p>Your student passport on Avalanche.</p><div><Link href="/developers">Developers</Link><span>© 2026 UniPass</span></div></footer></>; }
-function shortWallet(wallet:string) { return `${wallet.slice(0,6)}…${wallet.slice(-4)}`; }
-async function registrationCount(eventId:string, chainEventId:string | null, capacity:number | null) {
-  const mirror = Math.max(await db.ticketMirror.count({where:{eventId}}).catch(()=>0), await db.registrationMirror.count({where:{eventId,status:{not:"FAILED"}}}).catch(()=>0));
-  if (!chainEventId || !EVENT_MANAGER_ADDRESS) return {minted:mirror,capacity};
+export const dynamic = "force-dynamic";
+
+const period = <span className="headline-period">.</span>;
+
+async function registrationCount(eventId: string, chainEventId: string | null, capacity: number | null) {
+  const mirror = Math.max(
+    await db.ticketMirror.count({ where: { eventId } }).catch(() => 0),
+    await db.registrationMirror.count({ where: { eventId, status: { not: "FAILED" } } }).catch(() => 0),
+  );
+  if (!chainEventId || !EVENT_MANAGER_ADDRESS) return { minted: mirror, capacity };
   const provider = createReadOnlyFujiProvider();
-  try { const manager = new Contract(EVENT_MANAGER_ADDRESS, ["function getEvent(uint256) view returns ((uint256 id,address organizer,uint256 capacity,uint256 minted,uint256 registrationDeadline,bool active))"], provider); const chain = await manager.getFunction("getEvent")(BigInt(chainEventId)); return {minted:Number(chain.minted),capacity:Number(chain.capacity)}; }
-  catch { return {minted:mirror,capacity}; }
-  finally { await provider.destroy(); }
+  try {
+    const manager = new Contract(EVENT_MANAGER_ADDRESS, ["function getEvent(uint256) view returns ((uint256 id,address organizer,uint256 capacity,uint256 minted,uint256 registrationDeadline,bool active))"], provider);
+    const chain = await manager.getFunction("getEvent")(BigInt(chainEventId));
+    return { minted: Number(chain.minted), capacity: Number(chain.capacity) };
+  } catch {
+    return { minted: mirror, capacity };
+  } finally {
+    await provider.destroy();
+  }
 }
-export default async function Page({params,searchParams}:{params:Promise<{slug:string[]}>,searchParams:Promise<{category?:string;q?:string;sort?:string;eligibility?:string}>}) {
-  const {slug=[]}=await params; const route=slug.join("/"); const query=await searchParams;
-  if (route==="discover") {
-    const publicData=await getPublicEvents();
-    const filtered=filterEvents(publicData.events,query.q,query.category,query.sort).filter(event => !query.eligibility || (query.eligibility==="OPEN" ? event.eligibility==="OPEN" : event.eligibility!=="OPEN"));
-    const filterHref=(eligibility:string)=>`/discover?${new URLSearchParams({...(query.q?{q:query.q}:{}),...(query.category?{category:query.category}:{}),...(query.sort?{sort:query.sort}:{}),...(eligibility?{eligibility}:{})}).toString()}`;
-    return <Shell><p className="eyebrow">EVENTS ACROSS VIETNAM</p><h1>Find events<br/>for <span className="headline-highlight">you.</span></h1><p className="subpage-lede">Workshops, talks, hackathons and community events. Find one you want to join.</p><form className="discover-controls" action="/discover" method="get"><input className="search-field" name="q" defaultValue={query.q} placeholder="Search events, topics or locations" aria-label="Search events"/><input type="hidden" name="category" value={query.category||""}/><input type="hidden" name="eligibility" value={query.eligibility||""}/><select name="sort" defaultValue={query.sort||"soon"} aria-label="Sort events" className="search-field"><option value="soon">Soonest</option><option value="name">Name A–Z</option></select><button className="button button-dark" type="submit">Find events</button></form><div className="category-row"><Link aria-current={!query.category?"page":undefined} href={`/discover?${new URLSearchParams({...(query.eligibility?{eligibility:query.eligibility}:{})})}`}>All topics</Link>{categories.map(c=><Link aria-current={query.category===c.id?"page":undefined} key={c.id} href={`/discover?${new URLSearchParams({category:c.id,...(query.eligibility?{eligibility:query.eligibility}:{})})}`}>{c.label}</Link>)}</div><div className="category-row"><Link aria-current={!query.eligibility?"page":undefined} href={filterHref("")}>All</Link><Link aria-current={query.eligibility==="OPEN"?"page":undefined} href={filterHref("OPEN")}>Open to everyone</Link><Link aria-current={query.eligibility==="STUDENT"?"page":undefined} href={filterHref("STUDENT")}>For students</Link></div>{(query.q||query.category||query.sort||query.eligibility)&&<Link className="text-link" href="/discover">Clear filters <ArrowRight size={15}/></Link>}{!publicData.available&&<p className="notice warning">Events are temporarily unavailable.</p>}{filtered.length?<section className="result-section"><h2>Events</h2><Cards items={filtered}/></section>:<div className="tool-panel"><h2>No matching events</h2><p>Try another filter or create an event for your community.</p><Link className="text-link" href="/organizer/events/new">Create event <ArrowRight size={15}/></Link></div>}</Shell>;
+
+type Query = { category?: string; q?: string; sort?: string; eligibility?: string };
+
+export default async function Page({ params, searchParams }: { params: Promise<{ slug: string[] }>; searchParams: Promise<Query> }) {
+  const { slug = [] } = await params;
+  const route = slug.join("/");
+  const query = await searchParams;
+
+  /* ---------- /discover ---------- */
+  if (route === "discover") {
+    const publicData = await getPublicEvents();
+    const filtered = filterEvents(publicData.events, query.q, query.category, query.sort)
+      .filter(event => !query.eligibility || (query.eligibility === "OPEN" ? event.eligibility === "OPEN" : event.eligibility !== "OPEN"));
+    // Switching one filter keeps the others (search, sort, the other chip group).
+    const filterHref = (change: Partial<Query>) => {
+      const next = { ...query, ...change };
+      const params = new URLSearchParams(Object.entries(next).filter((entry): entry is [string, string] => Boolean(entry[1])));
+      const qs = params.toString();
+      return qs ? `/discover?${qs}` : "/discover";
+    };
+    const hasFilters = Boolean(query.q || query.category || query.eligibility || (query.sort && query.sort !== "soon"));
+    const resultsTitle = query.category ? categoryLabel(query.category as EventCardData["category"]) : "All events";
+    const eligibilityChips = [["", "Everyone welcome + students"], ["OPEN", "Open to everyone"], ["STUDENT", "Students only"]] as const;
+
+    return (
+      <PageShell
+        eyebrow="EVENTS ACROSS VIETNAM"
+        title={<>Find events for <span className="headline-highlight">you.</span></>}
+        lede="Workshops, talks, hackathons and community meetups. Register with your passport and check in with a QR code."
+      >
+        <form className="discover-search" role="search" action="/discover" method="get">
+          <div className="search-input">
+            <Search size={18} aria-hidden="true" />
+            <input className="search-field" type="search" name="q" defaultValue={query.q} placeholder="Search events, topics or places" aria-label="Search events" />
+          </div>
+          {query.category && <input type="hidden" name="category" value={query.category} />}
+          {query.eligibility && <input type="hidden" name="eligibility" value={query.eligibility} />}
+          <select name="sort" defaultValue={query.sort || "soon"} aria-label="Sort events" className="search-field">
+            <option value="soon">Soonest first</option>
+            <option value="name">Name A–Z</option>
+          </select>
+          <button className="button button-dark" type="submit">Search</button>
+        </form>
+
+        <div className="filter-panel">
+          <div className="filter-group">
+            <span className="filter-label" id="filter-topic">Topic</span>
+            <div className="chip-row is-scroll" role="group" aria-labelledby="filter-topic">
+              <FilterChip param="category" value="" active={!query.category} href={filterHref({ category: undefined })}>All topics</FilterChip>
+              {categories.map(category => (
+                <FilterChip key={category.id} param="category" value={category.id} active={query.category === category.id} href={filterHref({ category: category.id })}>{category.label}</FilterChip>
+              ))}
+            </div>
+          </div>
+          <div className="filter-group">
+            <span className="filter-label" id="filter-who">Who can join</span>
+            <div className="chip-row is-scroll" role="group" aria-labelledby="filter-who">
+              {eligibilityChips.map(([value, label]) => (
+                <FilterChip key={value || "all"} param="eligibility" value={value} active={(query.eligibility ?? "") === value} href={filterHref({ eligibility: value || undefined })}>{label}</FilterChip>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {!publicData.available && <Notice tone="warning">Events are temporarily unavailable. Please try again in a moment.</Notice>}
+
+        <section aria-labelledby="results-title">
+          <div className="results-head">
+            <h2 id="results-title">{resultsTitle}</h2>
+            <span className="results-count" role="status">
+              {filtered.length} {filtered.length === 1 ? "event" : "events"}{query.q ? ` for “${query.q}”` : ""}
+              {hasFilters && <> · <Link className="text-link" href="/discover">Clear filters</Link></>}
+            </span>
+          </div>
+          <PendingRegion label="Loading events…">
+            {filtered.length ? (
+              <div className="event-grid">{filtered.map(event => <EventTile key={event.id} event={event} />)}</div>
+            ) : (
+              <EmptyState
+                icon={CalendarDays}
+                title="No matching events"
+                primary={hasFilters ? { href: "/discover", label: "Clear filters" } : undefined}
+                secondary={{ href: "/organizer/events/new", label: "Create an event" }}
+              >
+                Try another topic or search term, or host one for your community.
+              </EmptyState>
+            )}
+          </PendingRegion>
+        </section>
+      </PageShell>
+    );
   }
+
+  /* ---------- /events/:id ---------- */
   if (route.startsWith("events/")) {
-    const id=slug[1]; const wallet=await getSessionWallet().catch(()=>null);
-    const event=await db.eventMetadata.findFirst({where:{OR:[{id},{slug:id}]},include:{organizer:{select:{name:true,wallet:true}}}}).catch(()=>null);
-    if (event && (event.visibility==="PUBLIC" || event.organizer.wallet===wallet)) {
-      const count=await registrationCount(event.id,event.chainEventId,event.metadataCapacity);
-      const date=(value:Date)=>value.toISOString().replace(/[-:]/g,"").replace(/\.\d{3}/,"");
-      const calendar=new URL("https://calendar.google.com/calendar/render"); calendar.searchParams.set("action","TEMPLATE"); calendar.searchParams.set("text",event.title); calendar.searchParams.set("dates",`${date(event.startsAt)}/${date(event.endsAt)}`); calendar.searchParams.set("details",event.description); calendar.searchParams.set("location",event.location);
-      return <Shell><p className="eyebrow">{categoryLabel(event.category as EventCardData["category"])} · {eligibilityLabel(event.eligibility,event.allowedSchoolDomains)}</p><h1>{event.title}</h1><p className="subpage-lede">Organized by {event.organizer.name}</p><div className="event-detail"><div><div className="cover-large"><Image className="event-cover-img" src={event.coverUrl || "/images/event-cover-default.png"} width={1600} height={900} sizes="(max-width: 620px) 88vw, (max-width: 1200px) 55vw, 600px" alt={`Cover artwork for ${event.title}`} unoptimized={Boolean(event.coverUrl)}/></div><div className="tool-panel"><h2>About this event</h2><p>{event.description}</p></div></div><aside className="tool-panel"><h2>Details</h2><p><CalendarDays size={16}/>　{dateLabel(event.startsAt.toISOString())} · Vietnam time</p><p><MapPin size={16}/>　{event.location}</p><p><TicketCheck size={16}/>　{eligibilityLabel(event.eligibility,event.allowedSchoolDomains)}</p><p>Registered: {count.minted} / {count.capacity??"—"}</p>{event.chainEventId?<><OnChainEventStatus eventId={event.chainEventId}/><EventRegisterButton eventId={event.chainEventId} metadataId={event.id} wallet={wallet} eligibility={event.eligibility as "OPEN"|"STUDENT"|"SCHOOLS"} allowedSchoolDomains={event.allowedSchoolDomains}/></>:<div className="notice">Registration opens when the organizer creates the event on Fuji.</div>}<div className="share-row"><ShareButton/></div><p><a className="text-link" href={calendar.toString()} target="_blank" rel="noopener noreferrer">Add to Google Calendar <ArrowRight size={15}/></a></p><p><a className="text-link" href={`/api/events/${event.id}/ics`}>Download .ics calendar <ArrowRight size={15}/></a></p>{event.organizer.wallet===wallet&&<p><Link className="text-link" href={`/organizer/events/${event.id}`}>Manage event <ArrowRight size={15}/></Link></p>}{event.chainEventId&&<p className="seed-note">Event ID on Avalanche Fuji: {event.chainEventId}</p>}</aside></div></Shell>;
+    const id = slug[1];
+    const wallet = await getSessionWallet().catch(() => null);
+    const event = await db.eventMetadata.findFirst({ where: { OR: [{ id }, { slug: id }] }, include: { organizer: { select: { name: true, wallet: true } } } }).catch(() => null);
+    if (event && (event.visibility === "PUBLIC" || event.organizer.wallet === wallet)) {
+      const count = await registrationCount(event.id, event.chainEventId, event.metadataCapacity);
+      const isOwner = event.organizer.wallet === wallet;
+      const date = (value: Date) => value.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+      const calendar = new URL("https://calendar.google.com/calendar/render");
+      calendar.searchParams.set("action", "TEMPLATE");
+      calendar.searchParams.set("text", event.title);
+      calendar.searchParams.set("dates", `${date(event.startsAt)}/${date(event.endsAt)}`);
+      calendar.searchParams.set("details", event.description);
+      calendar.searchParams.set("location", event.location);
+      const eligibility = eligibilityLabel(event.eligibility, event.allowedSchoolDomains);
+
+      return (
+        <PageShell
+          back={{ href: "/discover", label: "All events" }}
+          eyebrow={`${categoryLabel(event.category as EventCardData["category"])} · ${eligibility}`}
+          title={event.title}
+          lede={<>Organized by <b>{event.organizer.name}</b></>}
+          wide
+        >
+          <div className="detail-layout event-layout">
+            <figure className="event-cover">
+              <Image className="event-cover-img" src={event.coverUrl || "/images/event-cover-default.png"} width={1600} height={900} sizes="(max-width: 1024px) 92vw, 760px" alt={`Cover artwork for ${event.title}`} unoptimized={Boolean(event.coverUrl)} priority />
+            </figure>
+
+            <aside className="detail-aside" aria-label="Event details and registration">
+              <div className="card event-cta">
+                <h2 className="sr-only">Details</h2>
+                <ul className="fact-list">
+                  <li><CalendarDays size={18} aria-hidden="true" /><span>{dateLabel(event.startsAt.toISOString())}<small>Vietnam time (GMT+7)</small></span></li>
+                  <li><MapPin size={18} aria-hidden="true" /><span>{event.location}{event.isOnline && <small>Online event</small>}</span></li>
+                  <li><TicketCheck size={18} aria-hidden="true" /><span>{eligibility}</span></li>
+                </ul>
+                <ProgressBar label="Registered" value={count.minted} max={count.capacity} />
+                {event.chainEventId ? (
+                  <>
+                    <OnChainEventStatus eventId={event.chainEventId} />
+                    <EventRegisterButton eventId={event.chainEventId} metadataId={event.id} wallet={wallet} eligibility={event.eligibility as "OPEN" | "STUDENT" | "SCHOOLS"} allowedSchoolDomains={event.allowedSchoolDomains} />
+                  </>
+                ) : (
+                  <Notice>Registration opens once the organizer publishes this event on Avalanche Fuji.</Notice>
+                )}
+              </div>
+              <div className="card">
+                <h2 className="sr-only">Share and save</h2>
+                <div className="action-row">
+                  <ShareButton />
+                  <a className="button button-light" href={calendar.toString()} target="_blank" rel="noopener noreferrer"><CalendarPlus size={16} aria-hidden="true" /> Google Calendar</a>
+                  <a className="button button-light" href={`/api/events/${event.id}/ics`}><Download size={16} aria-hidden="true" /> .ics file</a>
+                </div>
+                {isOwner && <Link className="button button-ghost button-block aside-manage" href={`/organizer/events/${event.id}`}>Manage this event <ArrowRight size={16} aria-hidden="true" /></Link>}
+                {event.chainEventId && <p className="seed-note">Avalanche Fuji event ID: {event.chainEventId}</p>}
+              </div>
+            </aside>
+
+            <section className="event-about" aria-labelledby="about-title">
+              <div className="tool-panel">
+                <h2 id="about-title">About this event</h2>
+                <p>{event.description}</p>
+              </div>
+            </section>
+          </div>
+        </PageShell>
+      );
     }
+    notFound();
   }
-  if (route==="my-events") { const wallet=await getSessionWallet().catch(()=>null); return <Shell><p className="eyebrow">YOUR TICKETS AND EVENTS</p><h1>My tickets<span className="headline-period">.</span></h1>{wallet?<><p className="subpage-lede">Tickets are checked directly on Avalanche Fuji.</p><WalletTickets walletAddress={wallet}/></>:<div className="tool-panel"><WalletCards/><h2>Sign in</h2><p>Use Sign in in the header to load your tickets.</p></div>}</Shell>; }
-  if (route.startsWith("tickets/")) { const wallet=await getSessionWallet().catch(()=>null); return <Shell><p className="eyebrow">DIGITAL TICKET · NFT</p><h1>Ticket #{slug[1]}<span className="headline-period">.</span></h1><TicketDetailClient tokenId={slug[1]} walletAddress={wallet??""}/></Shell>; }
-  if (route==="verify-student") { const wallet=await getSessionWallet().catch(()=>null); return <Shell><p className="eyebrow">SCHOOL EMAIL VERIFICATION</p><h1>Get your UniPass<span className="headline-period">.</span></h1><p className="subpage-lede">Confirm your school email with Privy or a signed email. Private zkEmail proofs are available when configured.</p><StudentEmailVerification wallet={wallet}/></Shell>; }
-  if (route==="profile") { const wallet=await getSessionWallet().catch(()=>null); const eligibility=wallet?await db.studentEligibility.findUnique({where:{wallet}}).catch(()=>null):null; const active=Boolean(eligibility&&eligibility.emailNullifier&&!eligibility.revokedAt&&eligibility.expiresAt>new Date()); return <Shell><p className="eyebrow">WALLET PROFILE</p><h1>Your profile<span className="headline-period">.</span></h1><div className="tool-panel"><WalletCards/><h2>{wallet?"Wallet connected":"Wallet disconnected"}</h2><p>{wallet||"Use Sign in in the header."}</p><div className="notice">{active?`School email ${schoolLabel(eligibility?.senderDomain??"")} verified.`:"School email not verified."}</div></div></Shell>; }
-  if (route==="organizer/events/new") return <Shell><p className="eyebrow">FOR ORGANIZERS</p><h1>Create a<br/>new event<span className="headline-period">.</span></h1><p className="subpage-lede">Add event details, then confirm the Fuji transaction with the organizer wallet.</p><EventDraftForm/></Shell>;
-  if (route.startsWith("organizer/events/") && route.endsWith("/check-in")) { const wallet=await getSessionWallet().catch(()=>null); const id=slug[2]; const event=await db.eventMetadata.findFirst({where:{OR:[{id},{slug:id}]},include:{organizer:{select:{wallet:true}}}}).catch(()=>null); if (wallet&&event?.chainEventId&&await canCheckInEvent(event.chainEventId,wallet,event.organizer.wallet).catch(()=>false)) return <Shell><p className="eyebrow">CHECK-IN · {event.title}</p><h1>Check in attendees<span className="headline-period">.</span></h1><CheckInMVP metadataId={event.id} chainEventId={event.chainEventId} organizerWallet={event.organizer.wallet}/></Shell>; return <Shell><h1>Check-in page unavailable.</h1><p>Sign in with a wallet authorized to check in attendees.</p></Shell>; }
+
+  /* ---------- /my-events ---------- */
+  if (route === "my-events") {
+    const wallet = await getSessionWallet().catch(() => null);
+    return (
+      <PageShell eyebrow="YOUR TICKETS" title={<>My tickets{period}</>} lede={wallet ? "Ownership is checked directly on Avalanche Fuji." : undefined}>
+        {wallet
+          ? <WalletTickets walletAddress={wallet} />
+          : <EmptyState icon={WalletCards} title="Sign in to see your tickets" primary={{ href: "/discover", label: "Browse events" }}>Use the Sign in button at the top of the page.</EmptyState>}
+      </PageShell>
+    );
+  }
+
+  /* ---------- /tickets/:id ---------- */
+  if (route.startsWith("tickets/")) {
+    const wallet = await getSessionWallet().catch(() => null);
+    return (
+      <PageShell back={{ href: "/my-events", label: "My tickets" }} eyebrow="DIGITAL TICKET · NFT" title={<>Ticket #{slug[1]}{period}</>}>
+        <TicketDetailClient tokenId={slug[1]} walletAddress={wallet ?? ""} />
+      </PageShell>
+    );
+  }
+
+  /* ---------- /verify-student ---------- */
+  if (route === "verify-student") {
+    const wallet = await getSessionWallet().catch(() => null);
+    return (
+      <PageShell
+        eyebrow="SCHOOL EMAIL VERIFICATION"
+        title={<>Get your UniPass{period}</>}
+        lede="Confirm your school email once. UniPass keeps only a one-way hash — never the address itself."
+      >
+        <StudentEmailVerification wallet={wallet} />
+      </PageShell>
+    );
+  }
+
+  /* ---------- /profile ---------- */
+  if (route === "profile") {
+    const wallet = await getSessionWallet().catch(() => null);
+    const eligibility = wallet ? await db.studentEligibility.findUnique({ where: { wallet } }).catch(() => null) : null;
+    const active = Boolean(eligibility && eligibility.emailNullifier && !eligibility.revokedAt && eligibility.expiresAt > new Date());
+    return (
+      <PageShell eyebrow="WALLET PROFILE" title={<>Your profile{period}</>}>
+        {wallet ? (
+          <div className="card">
+            <h2>Wallet connected</h2>
+            <p className="mono">{wallet}</p>
+            {active
+              ? <Notice tone="success">School email verified · {schoolLabel(eligibility?.senderDomain ?? "")}</Notice>
+              : <Notice tone="warning">School email not verified. <Link href="/verify-student">Verify it now</Link>.</Notice>}
+          </div>
+        ) : (
+          <EmptyState icon={WalletCards} title="No wallet connected">Use the Sign in button at the top of the page.</EmptyState>
+        )}
+      </PageShell>
+    );
+  }
+
+  /* ---------- /organizer/events/new ---------- */
+  if (route === "organizer/events/new") {
+    return (
+      <PageShell
+        back={{ href: "/organizer", label: "Organizer dashboard" }}
+        eyebrow="FOR ORGANIZERS"
+        title={<>Create an event{period}</>}
+        lede="Add the event details, then confirm the Fuji transaction with your organizer wallet."
+      >
+        <EventDraftForm />
+      </PageShell>
+    );
+  }
+
+  /* ---------- /organizer/events/:id/check-in ---------- */
+  if (route.startsWith("organizer/events/") && route.endsWith("/check-in")) {
+    const wallet = await getSessionWallet().catch(() => null);
+    const id = slug[2];
+    const event = await db.eventMetadata.findFirst({ where: { OR: [{ id }, { slug: id }] }, include: { organizer: { select: { wallet: true } } } }).catch(() => null);
+    if (wallet && event?.chainEventId && await canCheckInEvent(event.chainEventId, wallet, event.organizer.wallet).catch(() => false)) {
+      return (
+        <PageShell back={{ href: `/organizer/events/${event.id}`, label: "Manage event" }} eyebrow={`CHECK-IN · ${event.title}`} title={<>Check in attendees{period}</>}>
+          <CheckInMVP metadataId={event.id} chainEventId={event.chainEventId} organizerWallet={event.organizer.wallet} />
+        </PageShell>
+      );
+    }
+    return (
+      <PageShell back={{ href: "/organizer", label: "Organizer dashboard" }} title={<>Check-in is unavailable{period}</>}>
+        <EmptyState icon={ScanLine} title="You can't check in attendees for this event" primary={{ href: "/organizer", label: "Organizer dashboard" }}>
+          Sign in with the organizer wallet or a wallet the organizer added as check-in staff.
+        </EmptyState>
+      </PageShell>
+    );
+  }
+
+  /* ---------- /organizer/events/:id ---------- */
   if (route.startsWith("organizer/events/")) {
-    const wallet=await getSessionWallet().catch(()=>null); const id=slug[2];
-    const event=await db.eventMetadata.findFirst({where:{OR:[{id},{slug:id}]},include:{organizer:{select:{wallet:true,name:true}},registrations:true,tickets:true}}).catch(()=>null);
-    if (wallet&&event?.organizer.wallet===wallet) {
-      const audits=await db.checkInAudit.findMany({where:{eventId:event.id,outcome:"CHECKED_IN"},select:{tokenId:true}}).catch(()=>[]);
-      const checked=new Set(audits.map(row=>row.tokenId));
-      const attendeesByWallet=new Map<string,{tokenId:string;wallet:string;mintedAt:Date|null;checkedIn:boolean}>();
-      for (const row of event.registrations) attendeesByWallet.set(row.wallet.toLowerCase(),{tokenId:"—",wallet:row.wallet,mintedAt:null,checkedIn:false});
-      for (const ticket of event.tickets) attendeesByWallet.set(ticket.ownerWallet.toLowerCase(),{tokenId:ticket.tokenId,wallet:ticket.ownerWallet,mintedAt:ticket.mintedAt,checkedIn:Boolean(ticket.checkedInAt||checked.has(ticket.tokenId))});
-      const attendees=[...attendeesByWallet.values()];
-      const count=await registrationCount(event.id,event.chainEventId,event.metadataCapacity);
-      return <Shell><p className="eyebrow">MANAGE EVENT</p><h1>{event.title}<span style={{color:"#7160d4"}}>.</span></h1><div className="tab-row"><a href="#overview">Overview</a><a href="#attendees">Attendees · {attendees.length}</a>{event.chainEventId&&<Link href={`/organizer/events/${event.id}/check-in`}>Check-in</Link>}<a href="#edit">Edit</a></div><div className="stats-grid"><div className="stat"><b>{count.minted}</b><span>Registrations</span></div><div className="stat"><b>{Math.max(attendees.filter(row=>row.checkedIn).length, checked.size)}</b><span>Checked in</span></div><div className="stat"><b>{count.capacity??"—"}</b><span>Capacity</span></div><div className="stat"><b>{event.visibility}</b><span>Visibility</span></div></div>{event.chainEventId?<OnChainEventStatus eventId={event.chainEventId}/>:<><div className="notice">Event is waiting for Fuji linkage.</div><PublishEventOnChainButton eventId={event.id} capacity={event.metadataCapacity} deadline={event.registrationDeadline?.toISOString()??null} wallet={event.organizer.wallet} chainTx={event.chainTx}/></>}{event.chainEventId&&<EventStaffManager metadataEventId={event.id} chainEventId={event.chainEventId} organizerWallet={event.organizer.wallet}/>}<div className="tool-panel" id="overview"><h2>Event details</h2><p>{dateLabel(event.startsAt.toISOString())} · {event.location}</p><p>{event.description}</p><p>{eligibilityLabel(event.eligibility,event.allowedSchoolDomains)}</p><Link className="text-link" href={`/events/${event.slug}`}>View public page <ArrowRight size={15}/></Link></div><div className="tool-panel" id="attendees"><h2>Attendees</h2>{attendees.length?<div style={{overflowX:"auto"}}><table><thead><tr><th>Ticket #</th><th>Wallet</th><th>Minted at</th><th>Check-in</th></tr></thead><tbody>{attendees.map((row,index)=><tr key={`${row.tokenId}-${index}`}><td>{row.tokenId}</td><td>{shortWallet(row.wallet)}</td><td>{row.mintedAt?dateLabel(row.mintedAt.toISOString()):"—"}</td><td>{row.checkedIn?"Yes":"No"}</td></tr>)}</tbody></table></div>:<p>No registrations yet.</p>}</div><div id="edit"><h2>Edit event</h2><EventDraftForm event={{id:event.id,title:event.title,description:event.description,category:event.category,startsAt:event.startsAt.toISOString(),endsAt:event.endsAt.toISOString(),location:event.location,isOnline:event.isOnline,metadataCapacity:event.metadataCapacity,registrationDeadline:event.registrationDeadline?.toISOString()??null,coverUrl:event.coverUrl,eligibility:event.eligibility,allowedSchoolDomains:event.allowedSchoolDomains}}/></div></Shell>;
+    const wallet = await getSessionWallet().catch(() => null);
+    const id = slug[2];
+    const event = await db.eventMetadata.findFirst({ where: { OR: [{ id }, { slug: id }] }, include: { organizer: { select: { wallet: true, name: true } }, registrations: true, tickets: true } }).catch(() => null);
+    if (wallet && event?.organizer.wallet === wallet) {
+      const audits = await db.checkInAudit.findMany({ where: { eventId: event.id, outcome: "CHECKED_IN" }, select: { tokenId: true } }).catch(() => []);
+      const checked = new Set(audits.map(row => row.tokenId));
+      const attendeesByWallet = new Map<string, { tokenId: string; wallet: string; mintedAt: Date | null; checkedIn: boolean }>();
+      for (const row of event.registrations) attendeesByWallet.set(row.wallet.toLowerCase(), { tokenId: "—", wallet: row.wallet, mintedAt: null, checkedIn: false });
+      for (const ticket of event.tickets) attendeesByWallet.set(ticket.ownerWallet.toLowerCase(), { tokenId: ticket.tokenId, wallet: ticket.ownerWallet, mintedAt: ticket.mintedAt, checkedIn: Boolean(ticket.checkedInAt || checked.has(ticket.tokenId)) });
+      const attendees = [...attendeesByWallet.values()];
+      const count = await registrationCount(event.id, event.chainEventId, event.metadataCapacity);
+      const checkedInCount = Math.max(attendees.filter(row => row.checkedIn).length, checked.size);
+
+      return (
+        <PageShell
+          back={{ href: "/organizer", label: "Organizer dashboard" }}
+          eyebrow="MANAGE EVENT"
+          title={<>{event.title}{period}</>}
+          actions={<>
+            {event.chainEventId && <Link className="button button-dark" href={`/organizer/events/${event.id}/check-in`}><ScanLine size={18} aria-hidden="true" /> Open check-in</Link>}
+            <Link className="button button-light" href={`/events/${event.slug}`}>View public page</Link>
+          </>}
+        >
+          <ScrollSpyNav
+            className="tabs manage-tabs"
+            linkClassName="tab"
+            label="Manage sections"
+            items={[
+              { id: "overview", label: "Overview" },
+              { id: "attendees", label: `Attendees · ${attendees.length}` },
+              { id: "edit", label: "Edit details" },
+            ]}
+          />
+
+          <div className="stats-grid">
+            <div className="stat"><b>{count.minted}</b><span>Registrations</span></div>
+            <div className="stat"><b>{checkedInCount}</b><span>Checked in</span></div>
+            <div className="stat"><b>{count.capacity ?? "—"}</b><span>Capacity</span></div>
+            <div className="stat"><b>{event.visibility === "PUBLIC" ? "Public" : "Private"}</b><span>Visibility</span></div>
+          </div>
+
+          <section className="manage-section" id="overview" aria-labelledby="overview-title">
+            <h2 id="overview-title">Overview</h2>
+            {event.chainEventId ? (
+              <OnChainEventStatus eventId={event.chainEventId} />
+            ) : (
+              <>
+                <Notice tone="warning">This event isn&apos;t on Avalanche Fuji yet. Publish it so students can register.</Notice>
+                <PublishEventOnChainButton eventId={event.id} capacity={event.metadataCapacity} deadline={event.registrationDeadline?.toISOString() ?? null} wallet={event.organizer.wallet} chainTx={event.chainTx} />
+              </>
+            )}
+            <div className="tool-panel">
+              <h3>Event details</h3>
+              <ul className="fact-list">
+                <li><CalendarDays size={18} aria-hidden="true" /><span>{dateLabel(event.startsAt.toISOString())}</span></li>
+                <li><MapPin size={18} aria-hidden="true" /><span>{event.location}</span></li>
+                <li><TicketCheck size={18} aria-hidden="true" /><span>{eligibilityLabel(event.eligibility, event.allowedSchoolDomains)}</span></li>
+              </ul>
+              <p>{event.description}</p>
+            </div>
+            {event.chainEventId && <EventStaffManager metadataEventId={event.id} chainEventId={event.chainEventId} organizerWallet={event.organizer.wallet} />}
+          </section>
+
+          <section className="manage-section" id="attendees" aria-labelledby="attendees-title">
+            <h2 id="attendees-title">Attendees</h2>
+            {attendees.length ? (
+              <div className="table-wrap">
+                <table className="table table-stack">
+                  <thead><tr><th scope="col">Ticket #</th><th scope="col">Wallet</th><th scope="col">Minted</th><th scope="col">Check-in</th></tr></thead>
+                  <tbody>
+                    {attendees.map((row, index) => (
+                      <tr key={`${row.tokenId}-${index}`}>
+                        <td data-label="Ticket #">{row.tokenId}</td>
+                        <td data-label="Wallet"><code title={row.wallet}>{shortHash(row.wallet)}</code></td>
+                        <td data-label="Minted">{row.mintedAt ? dateLabel(row.mintedAt.toISOString()) : "—"}</td>
+                        <td data-label="Check-in">{row.checkedIn ? <span className="badge badge-success">Checked in</span> : <span className="badge">Not yet</span>}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <EmptyState headingLevel={3} icon={TicketCheck} title="No registrations yet" primary={{ href: `/events/${event.slug}`, label: "Open public page" }}>
+                Share the public page to get your first attendees.
+              </EmptyState>
+            )}
+          </section>
+
+          <section className="manage-section" id="edit" aria-labelledby="edit-title">
+            <h2 id="edit-title">Edit details</h2>
+            <EventDraftForm event={{ id: event.id, title: event.title, description: event.description, category: event.category, startsAt: event.startsAt.toISOString(), endsAt: event.endsAt.toISOString(), location: event.location, isOnline: event.isOnline, metadataCapacity: event.metadataCapacity, registrationDeadline: event.registrationDeadline?.toISOString() ?? null, coverUrl: event.coverUrl, eligibility: event.eligibility, allowedSchoolDomains: event.allowedSchoolDomains }} />
+          </section>
+        </PageShell>
+      );
     }
-    return <Shell><h1>This page is unavailable.</h1><p>Sign in with the organizer wallet.</p><Link href="/organizer" className="text-link">Back to organizer dashboard <ArrowRight size={15}/></Link></Shell>;
+    return (
+      <PageShell back={{ href: "/organizer", label: "Organizer dashboard" }} title={<>This page is unavailable{period}</>}>
+        <EmptyState icon={WalletCards} title="Only the organizer can manage this event" primary={{ href: "/organizer", label: "Organizer dashboard" }}>
+          Sign in with the wallet that created the event.
+        </EmptyState>
+      </PageShell>
+    );
   }
-  if (route==="organizer") { const wallet=await getSessionWallet().catch(()=>null); const owned=wallet?await db.eventMetadata.findMany({where:{organizer:{wallet}},orderBy:{startsAt:"asc"},take:50}).catch(()=>null):null; return <Shell><p className="eyebrow">FOR ORGANIZERS</p><h1>Manage your<br/>events<span className="headline-period">.</span></h1><p className="subpage-lede">Create event pages, review registrations and manage check-in.</p>{!wallet?<div className="notice">Sign in to see events you created.</div>:owned===null?<div className="notice warning">Your events are temporarily unavailable.</div>:owned.length===0?<div className="tool-panel"><h2>You have not created an event</h2><p>Create your first page and invite your community.</p><Link className="text-link" href="/organizer/events/new">Create event <ArrowRight size={15}/></Link></div>:<div className="tool-panel"><h2>Your events</h2>{owned.map(event=><Link className="organizer-event-row" href={`/organizer/events/${event.id}`} key={event.id}><Image className="organizer-event-cover" src={event.coverUrl || "/images/event-cover-default.png"} width={1600} height={900} sizes="96px" alt={`Cover artwork for ${event.title}`} unoptimized={Boolean(event.coverUrl)}/><span>{event.title} · {dateLabel(event.startsAt.toISOString())}</span><ArrowRight size={15}/></Link>)}</div>}<Link className="button button-dark" href="/organizer/events/new">＋ Create event</Link></Shell>; }
-  return <Shell><h1>Page not found<span className="headline-period">.</span></h1><Link href="/discover" className="button button-dark">Browse events <ArrowRight size={16}/></Link></Shell>;
+
+  /* ---------- /organizer ---------- */
+  if (route === "organizer") {
+    const wallet = await getSessionWallet().catch(() => null);
+    const owned = wallet ? await db.eventMetadata.findMany({ where: { organizer: { wallet } }, orderBy: { startsAt: "asc" }, take: 50 }).catch(() => null) : null;
+    return (
+      <PageShell
+        eyebrow="FOR ORGANIZERS"
+        title={<>Your events{period}</>}
+        lede="Create event pages, review registrations and run check-in."
+        actions={<Link className="button button-dark" href="/organizer/events/new"><Plus size={18} aria-hidden="true" /> Create event</Link>}
+      >
+        {!wallet ? (
+          <EmptyState icon={WalletCards} title="Sign in to see your events">Use the Sign in button at the top of the page with your organizer wallet.</EmptyState>
+        ) : owned === null ? (
+          <Notice tone="warning">Your events are temporarily unavailable. Please try again in a moment.</Notice>
+        ) : owned.length === 0 ? (
+          <EmptyState icon={CalendarPlus} title="You haven't created an event yet" primary={{ href: "/organizer/events/new", label: "Create your first event" }}>
+            Create a page and invite your community.
+          </EmptyState>
+        ) : (
+          <div className="card">
+            <h2>Events you organize · {owned.length}</h2>
+            <ul className="organizer-event-list">
+              {owned.map(event => (
+                <li key={event.id}>
+                  <Link className="organizer-event-row" href={`/organizer/events/${event.id}`}>
+                    <Image className="organizer-event-cover" src={event.coverUrl || "/images/event-cover-default.png"} width={1600} height={900} sizes="96px" alt="" unoptimized={Boolean(event.coverUrl)} />
+                    <span>
+                      <b>{event.title}</b>
+                      <small>{dateLabel(event.startsAt.toISOString())} · {event.visibility === "PUBLIC" ? "Public" : "Private"} · {event.chainEventId ? "On Fuji" : "Not published"}</small>
+                    </span>
+                    <ChevronRight size={18} aria-hidden="true" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        <div className="card card-tint organizer-more">
+          <h2>Run other programs</h2>
+          <p>The same passport rules work for polls, giveaways, scholarships and student discounts.</p>
+          <div className="link-row">
+            <Link className="text-link" href="/polls/new">Create a poll <ArrowRight size={16} aria-hidden="true" /></Link>
+            <Link className="text-link" href="/giveaways/new">Create a giveaway <ArrowRight size={16} aria-hidden="true" /></Link>
+            <Link className="text-link" href="/scholarships/new">Create a scholarship <ArrowRight size={16} aria-hidden="true" /></Link>
+            <Link className="text-link" href="/discounts/new">Create a discount <ArrowRight size={16} aria-hidden="true" /></Link>
+          </div>
+        </div>
+      </PageShell>
+    );
+  }
+
+  notFound();
 }

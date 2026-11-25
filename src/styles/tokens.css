@@ -1,0 +1,103 @@
+/*
+ * Layer order is fixed by the first time each layer name appears, so this
+ * statement must stay at the top of the first stylesheet that loads.
+ * Later layers win over earlier ones regardless of selector specificity.
+ */
+@layer tokens, base, layout, components, pages, utilities;
+
+@layer tokens {
+  :root {
+    color-scheme: light;
+
+    /* Color — neutrals */
+    --ink: #20172f;
+    --paper: #fffaf1;
+    --surface: #fff;
+    --surface-alt: #f6f1e7;
+    --surface-tint: #f2edff;
+    --muted: #5f586a; /* 6.5:1 on paper */
+    --line: #e2dacb;
+    --violet: #5a48d0; /* 6.2:1 on paper, used for links and accents in text */
+
+    /* Color — accents (backgrounds only, always paired with --ink text) */
+    --pink: #fa58a0;
+    --lime: #c6f36a;
+    --lilac: #c4b2ff;
+    --mint: #46dfb0;
+    --blue: #5454f4;
+    --coral: #ff915d;
+    --sky: #91d7ff;
+
+    /* Color — semantic */
+    --success: #1f7a4d;
+    --success-bg: #dcf8c6;
+    --warning: #8a4a12;
+    --warning-bg: #fff1e7;
+    --danger: #a3244f;
+    --danger-bg: #ffdedb;
+    --info: var(--violet);
+    --info-bg: #f0edff;
+    --note-bg: #fff4d3;
+
+    /* Spacing */
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 24px;
+    --space-6: 32px;
+    --space-7: 48px;
+    --space-8: 64px;
+    --space-9: 96px;
+
+    /* Shape */
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --radius-xl: 20px;
+    --radius-pill: 999px;
+    --bw: 2px;
+    --border: var(--bw) solid var(--ink);
+    --shadow-sm: 2px 2px 0 var(--ink);
+    --shadow-md: 4px 4px 0 var(--ink);
+    --shadow-lg: 8px 8px 0 var(--ink);
+
+    /* Type */
+    --font-display: var(--ff-display), "Space Grotesk", system-ui, sans-serif;
+    --font-body: var(--ff-body), "DM Sans", system-ui, sans-serif;
+    --font-mono: var(--ff-mono), "DM Mono", ui-monospace, monospace;
+    --text-xs: 12px; /* floor: nothing renders smaller */
+    --text-sm: 14px;
+    --text-base: 15px;
+    --text-md: 16px;
+    --text-lg: 18px;
+    --text-xl: 22px;
+    --h1: clamp(40px, 6vw, 72px);
+    --h1-page: clamp(36px, 5vw, 56px);
+    --h2: clamp(30px, 4vw, 48px);
+    --h3: clamp(20px, 2.4vw, 26px);
+    --leading: 1.6;
+    --tracking-tight: -0.03em;
+    --tracking-eyebrow: 0.08em;
+
+    /* Layout */
+    --container: 1200px;
+    --gutter: clamp(16px, 5vw, 48px);
+    --header-h: 72px;
+    --z-header: 50;
+    --z-menu: 60;
+    --z-skip: 100;
+
+    /* Motion */
+    --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --dur: 0.16s;
+    --focus: 3px solid var(--violet);
+  }
+
+  /* Breakpoints used across the app: 1024 / 768 / 480 (+ 360 guard). */
+  @media (max-width: 768px) {
+    :root {
+      --header-h: 64px;
+    }
+  }
+}
