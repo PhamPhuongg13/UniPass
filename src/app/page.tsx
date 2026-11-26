@@ -15,7 +15,7 @@ import { PartnerStart } from "@/components/PartnerStart";
 import { PassportL1Panel } from "@/components/PassportL1Panel";
 import { HomeAppTabs, type HomeAppPanel } from "@/components/home/HomeAppTabs";
 import { PassportCard, type PassportStamp } from "@/components/passport/PassportCard";
-import { EmptyState } from "@/components/ui/EmptyState";
+import { ExamplePreview } from "@/components/ExamplePreview";
 import { homeLiveData, homeStats } from "@/lib/home/live";
 import { icmPublicConfig } from "@/lib/icm/contracts";
 import { addressUrl, txUrl } from "@/lib/explorer";
@@ -59,8 +59,6 @@ export default async function Home() {
   const passport = live.passport;
   const passportReady = passport?.active === true;
 
-  const empty = (title: string, href: string, label: string) => <EmptyState headingLevel={3} title={title} primary={{ href, label }} />;
-
   const programList = (programs: typeof live.giveaways, eyebrow: (program: (typeof live.giveaways)[number]) => string, showBudget: boolean) => (
     <div className="home-program-list">
       {programs.map(program => (
@@ -93,7 +91,7 @@ export default async function Home() {
           </div>
         ))}
       </div>
-    ) : empty("No upcoming events right now", "/organizer/events/new", "Create an event"),
+    ) : <ExamplePreview kind="event" />,
     polls: live.poll ? (
       <div>
         <div className="home-widget-head">
@@ -103,16 +101,16 @@ export default async function Home() {
         </div>
         <PollVoting poll={live.poll} passportReady={passportReady} />
       </div>
-    ) : empty("No polls right now", "/polls/new", "Create a poll"),
+    ) : <ExamplePreview kind="poll" />,
     giveaways: live.giveaways.length
       ? programList(live.giveaways, program => `${program.sponsor} · GIVEAWAY`, true)
-      : empty("No open giveaway right now", "/giveaways/new", "Create a giveaway"),
+      : <ExamplePreview kind="giveaway" />,
     scholarships: live.scholarships.length
       ? programList(live.scholarships, program => `${program.sponsor} · SCHOLARSHIP`, true)
-      : empty("No open scholarship right now", "/scholarships/new", "Create a scholarship"),
+      : <ExamplePreview kind="scholarship" />,
     discounts: live.discounts.length
       ? programList(live.discounts, program => `${program.sponsor} · STUDENT OFFER`, false)
-      : empty("No open discount right now", "/discounts/new", "Create a discount"),
+      : <ExamplePreview kind="discount" />,
     ecosystem: (
       <>
         <div className="tool-panel home-partner">
@@ -257,7 +255,7 @@ export default async function Home() {
             <div className="section-head">
               <p className="eyebrow">LIVE DEMO · REAL CONTRACTS ON FUJI</p>
               <h2 id="demo-title">Try it right here.</h2>
-              <p>Every action below runs on Avalanche Fuji testnet. {passportReady ? "Your passport is ready." : "Verify your school email to claim, vote or register."}</p>
+              <p>Live items run on Avalanche Fuji testnet; illustrated examples are clearly marked when a section has no live item yet. {passportReady ? "Your passport is ready." : "Verify your school email to claim, vote or register."}</p>
             </div>
             <HomeAppTabs label="Live demos" panels={panels} />
           </div>

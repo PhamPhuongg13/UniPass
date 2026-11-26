@@ -8,6 +8,7 @@ import { ProgramActions } from "@/components/ProgramActions";
 import { ProgramForm } from "@/components/ProgramForm";
 import { Badge, eligibilityTone, OpenBadge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { ExamplePreview } from "@/components/ExamplePreview";
 import { KindIcon } from "@/components/ui/KindIcon";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { db } from "@/lib/db";
@@ -27,12 +28,14 @@ const period = <span className="headline-period">.</span>;
 const closeDate = (value: Date | string) => new Date(value).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Ho_Chi_Minh" });
 const hasBudget = (kind: Kind) => kind === "GIVEAWAY" || kind === "SCHOLARSHIP";
 const isOpen = (program: { closesAt: Date | string; remaining: number }) => new Date(program.closesAt) > new Date() && program.remaining > 0;
+const exampleKinds = { GIVEAWAY: "giveaway", SCHOLARSHIP: "scholarship", DISCOUNT: "discount" } as const;
 
 /** `children` renders inside the page frame, below the list (for example the L1 panel on /ecosystem). */
 export async function ProgramList({ kind, children }: { kind: Kind; children?: ReactNode }) {
   const meta = info[kind];
   const rows = await db.program.findMany({ where: { kind }, orderBy: { closesAt: "asc" }, take: 100 }).catch(() => []);
   const views = (await Promise.all(rows.map(row => programView(row, null).catch(() => null)))).filter(view => view !== null);
+  const exampleKind = kind === "ECOSYSTEM" ? null : exampleKinds[kind];
 
   return (
     <PageShell
@@ -66,6 +69,8 @@ export async function ProgramList({ kind, children }: { kind: Kind; children?: R
             );
           })}
         </ul>
+      ) : exampleKind ? (
+        <ExamplePreview kind={exampleKind} />
       ) : (
         <EmptyState title={`No ${meta.title.toLowerCase()} yet`} primary={{ href: `/${meta.path}/new`, label: `Create ${meta.create}` }} secondary={{ href: "/discover", label: "Browse events" }}>
           Create the first one for your community.

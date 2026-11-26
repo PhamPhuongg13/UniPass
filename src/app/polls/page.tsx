@@ -2,7 +2,7 @@ import Link from "@/components/ui/AppLink";
 import { Check, Plus } from "lucide-react";
 import { PageShell } from "@/components/layout/PageShell";
 import { Badge, eligibilityTone, OpenBadge } from "@/components/ui/Badge";
-import { EmptyState } from "@/components/ui/EmptyState";
+import { ExamplePreview } from "@/components/ExamplePreview";
 import { KindIcon } from "@/components/ui/KindIcon";
 import { db } from "@/lib/db";
 import { getSessionWallet } from "@/lib/auth";
@@ -50,7 +50,7 @@ export default async function Polls() {
           ))}
         </ul>
       ) : (
-        <EmptyState title="No polls yet" primary={{ href: "/polls/new", label: "Create a poll" }}>Create the first poll for your community.</EmptyState>
+        <ExamplePreview kind="poll" />
       )}
     </PageShell>
   );

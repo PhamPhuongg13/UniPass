@@ -20,6 +20,7 @@ import { TicketDetailClient } from "@/components/TicketDetailClient";
 import { EventStaffManager } from "@/components/EventStaffManager";
 import { StudentEmailVerification } from "@/components/StudentEmailVerification";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { ExamplePreview } from "@/components/ExamplePreview";
 import { FilterChip } from "@/components/ui/FilterChip";
 import { PendingRegion } from "@/components/layout/PendingRegion";
 import { Notice } from "@/components/ui/Notice";
@@ -128,15 +129,17 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           <PendingRegion label="Loading events…">
             {filtered.length ? (
               <div className="event-grid">{filtered.map(event => <EventTile key={event.id} event={event} />)}</div>
-            ) : (
+            ) : hasFilters ? (
               <EmptyState
                 icon={CalendarDays}
                 title="No matching events"
-                primary={hasFilters ? { href: "/discover", label: "Clear filters" } : undefined}
+                primary={{ href: "/discover", label: "Clear filters" }}
                 secondary={{ href: "/organizer/events/new", label: "Create an event" }}
               >
                 Try another topic or search term, or host one for your community.
               </EmptyState>
+            ) : (
+              <ExamplePreview kind="event" />
             )}
           </PendingRegion>
         </section>
