@@ -2,7 +2,7 @@
 
 **Verify once with your school email. Get one stamp per program — enforced by smart contracts on Avalanche.**
 
-🌐 **Live app:** https://unipass-pi.vercel.app (Avalanche Fuji testnet)
+🌐 **Live app:** https://unipass-pi-three.vercel.app (Avalanche Fuji testnet)
 
 Campus events, airdrops, scholarships and student deals all have the same problem: one person can register ten times with ten emails or ten wallets. UniPass gives each student a private passport. Every program can stamp it **once**, and the contract rejects a second stamp — even from a different wallet.
 
