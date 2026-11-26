@@ -10,6 +10,10 @@ import { EVENT_MANAGER_ADDRESS, TICKET_ADDRESS } from "@/lib/contracts/chain";
 import { FUJI_CONTRACTS } from "@/lib/contracts/fuji";
 import { derivePollNullifier, deriveProgramNullifier, deriveWalletNullifier, getNullifierSecret } from "@/lib/eligibility/nullifier.mjs";
 
+function safeContractAddress(resolve: () => string | null) {
+  try { return resolve(); } catch { return null; }
+}
+
 export async function homeEvents() {
   const rows = await db.eventMetadata.findMany({
     where: { visibility: "PUBLIC", syncStatus: "SYNCED", chainEventId: { not: null }, startsAt: { gte: new Date() } },
@@ -123,9 +127,9 @@ export async function homeStats() {
   const configured = [
     ["Event manager", EVENT_MANAGER_ADDRESS],
     ["Ticket", TICKET_ADDRESS],
-    ["Poll", pollAddress()],
-    ["Programs V2", programAddress()],
-    ["Test tUSDC", tusdcAddress()],
+    ["Poll", safeContractAddress(pollAddress)],
+    ["Programs V2", safeContractAddress(programAddress)],
+    ["Test tUSDC", safeContractAddress(tusdcAddress)],
     ["Treasury & admin — Safe 2-of-3", process.env.NEXT_PUBLIC_SAFE_ADDRESS || FUJI_CONTRACTS.safe],
     ["zkEmail", process.env.NEXT_PUBLIC_ZKEMAIL_ADDRESS || FUJI_CONTRACTS.zkEmail],
     ["SP1 verifier", process.env.NEXT_PUBLIC_SP1_VERIFIER_ADDRESS || FUJI_CONTRACTS.sp1Verifier],
