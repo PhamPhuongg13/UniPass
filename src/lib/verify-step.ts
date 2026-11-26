@@ -8,7 +8,10 @@ export type VerifyState = {
   address: string | null;
   /** A one-time code was sent to the school email typed in this session. */
   codeSent: boolean;
-  /** Privy reports a linked email or Google account (this session or an earlier one). */
+  /**
+   * An email to check is linked: one linked in this session, or one Privy already had that the
+   * server has not rejected yet. Callers drop emails the server answered NO_SCHOOL_EMAIL for.
+   */
   emailLinked: boolean;
   /** The server holds an active, unexpired student eligibility for this wallet. */
   verified: boolean;
@@ -25,15 +28,14 @@ export const stepIndex = (step: VerifyStep) => STEP_INDEX[step];
 /**
  * Decide the current step from the flow state.
  *
- * Choices this function makes:
- * - Does `verified` win even when `address` is null (stale status after sign-out)?
- * - If a code was sent but Privy already reports a linked email (for example the
- *   student linked Google in the meantime), skip to "confirm" or keep asking for the code?
- * - `emailLinked` can be true because the student signed in with a personal email.
- *   Going straight to "confirm" is faster, but the server then answers NO_SCHOOL_EMAIL
- *   and the student has to come back to "email".
+ * - No wallet means sign in first, even if a stale `verified` survived a sign-out.
+ * - A code in flight wins over `emailLinked`: students often sign in with a personal email,
+ *   which Privy reports as linked, and that must not skip the code they were just sent.
+ *   Callers clear `codeSent` once the code is linked.
  */
 export function deriveVerifyStep(state: VerifyState): VerifyStep {
-  // TODO(you): replace this placeholder. It never leaves the email step.
-  return state.address ? "email" : "signin";
+  if (!state.address) return "signin";
+  if (state.verified) return "done";
+  if (state.codeSent) return "code";
+  return state.emailLinked ? "confirm" : "email";
 }
