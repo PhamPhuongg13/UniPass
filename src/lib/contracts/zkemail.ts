@@ -1,5 +1,6 @@
 import { Contract, Interface, getAddress, zeroPadValue, type ContractRunner } from "ethers";
 import { createReadOnlyFujiProvider } from "@/lib/contracts/chain";
+import { FUJI_CONTRACTS } from "@/lib/contracts/fuji";
 
 export const ZKEMAIL_ABI = [
   "function proveStudentEmail(bytes publicValues,bytes proofBytes) returns (string domain)",
@@ -9,7 +10,7 @@ export const ZKEMAIL_ABI = [
   "error UnknownDkimKey()", "error ProofAlreadyUsed()", "error InvalidPublicValues()",
 ] as const;
 export const zkEmailInterface = new Interface(ZKEMAIL_ABI);
-export function zkEmailAddress() { return process.env.NEXT_PUBLIC_ZKEMAIL_ADDRESS ? getAddress(process.env.NEXT_PUBLIC_ZKEMAIL_ADDRESS) : null; }
+export function zkEmailAddress() { return getAddress(process.env.NEXT_PUBLIC_ZKEMAIL_ADDRESS || FUJI_CONTRACTS.zkEmail); }
 export function zkEmailContract(runner: ContractRunner) { const address = zkEmailAddress(); if (!address) throw new Error("zkEmail contract is not configured."); return new Contract(address, ZKEMAIL_ABI, runner); }
 export async function readZkAttestation(wallet: string) {
   const address = zkEmailAddress();

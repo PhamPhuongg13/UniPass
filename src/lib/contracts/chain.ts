@@ -1,9 +1,10 @@
 import { Contract, Interface, JsonRpcProvider, type ContractRunner } from "ethers";
 import { fujiProvider } from "@/lib/contracts/rpc";
+import { FUJI_CONTRACTS } from "@/lib/contracts/fuji";
 import { FUJI_CHAIN_ID } from "@/lib/web3/client";
 
-export const EVENT_MANAGER_ADDRESS = process.env.NEXT_PUBLIC_EVENT_MANAGER_ADDRESS || process.env.NEXT_PUBLIC_EVENT_MANAGER_V2_ADDRESS || "";
-export const TICKET_ADDRESS = process.env.NEXT_PUBLIC_TICKET_ADDRESS ?? "";
+export const EVENT_MANAGER_ADDRESS = process.env.NEXT_PUBLIC_EVENT_MANAGER_ADDRESS || process.env.NEXT_PUBLIC_EVENT_MANAGER_V2_ADDRESS || FUJI_CONTRACTS.eventManager;
+export const TICKET_ADDRESS = process.env.NEXT_PUBLIC_TICKET_ADDRESS || FUJI_CONTRACTS.ticket;
 
 export const EVENT_MANAGER_ABI = [
   "function cancelEvent(uint256 _id)",

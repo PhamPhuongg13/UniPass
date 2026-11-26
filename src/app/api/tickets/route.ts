@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionWallet } from "@/lib/auth";
+import { TICKET_ADDRESS } from "@/lib/contracts/chain";
 
 export const runtime = "nodejs";
 const PAGE_SIZE = 50;
@@ -15,7 +16,7 @@ export async function GET(request: Request) {
     const requestedWallet = new URL(request.url).searchParams.get("wallet")?.toLowerCase();
     if (requestedWallet && requestedWallet !== wallet.toLowerCase()) return NextResponse.json({ error: "Wallet session changed. Reload the page." }, { status: 409, headers: { "Cache-Control": "no-store" } });
 
-    const ticketAddress = process.env.NEXT_PUBLIC_TICKET_ADDRESS?.toLowerCase() ?? "";
+    const ticketAddress = TICKET_ADDRESS.toLowerCase();
     const [indexed, mirrors, checkpoint] = await Promise.all([
       ticketAddress ? db.ticketChainLog.findMany({
         where: { chainId: CHAIN_ID, contractAddress: ticketAddress, studentWallet: wallet.toLowerCase() },

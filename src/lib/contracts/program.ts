@@ -1,6 +1,7 @@
 import { Contract, getAddress } from "ethers";
 import { createReadOnlyFujiProvider } from "@/lib/contracts/chain";
 import { pollRelayer } from "@/lib/contracts/poll";
+import { FUJI_CONTRACTS } from "@/lib/contracts/fuji";
 export const PROGRAM_ABI = [
   "function createProgram(uint8 kind,uint32 cap,uint64 closesAt,uint256 amountPerClaim,uint256 maxAward) returns (uint256)",
   "function fundProgram(uint256 id,uint256 amount)",
@@ -16,7 +17,8 @@ export const PROGRAM_ABI = [
   "function issuer() view returns (address)",
   "event ProgramCreated(uint256 indexed programId,uint8 kind,uint32 cap,uint64 closesAt,uint256 amountPerClaim,uint256 maxAward)",
 ] as const;
-export function programAddress() { return process.env.NEXT_PUBLIC_PROGRAMS_ADDRESS ? getAddress(process.env.NEXT_PUBLIC_PROGRAMS_ADDRESS) : null; }
+export function programAddress() { return getAddress(process.env.NEXT_PUBLIC_PROGRAMS_ADDRESS || FUJI_CONTRACTS.programs); }
+export function tusdcAddress() { return getAddress(process.env.NEXT_PUBLIC_TUSDC_ADDRESS || FUJI_CONTRACTS.tusdc); }
 export function programProvider() { return createReadOnlyFujiProvider(); }
 export function programRelayer(provider: ReturnType<typeof createReadOnlyFujiProvider>) { return pollRelayer(provider); }
 export function programContract(runner: ConstructorParameters<typeof Contract>[2]) { const address = programAddress(); if (!address) throw new Error("Programs contract is not configured."); return new Contract(address, PROGRAM_ABI, runner); }

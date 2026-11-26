@@ -5,7 +5,9 @@ import { pollView } from "@/lib/polls/server";
 import { programView } from "@/lib/programs/server";
 import { schoolLabel } from "@/lib/schools";
 import { pollAddress } from "@/lib/contracts/poll";
-import { programAddress } from "@/lib/contracts/program";
+import { programAddress, tusdcAddress } from "@/lib/contracts/program";
+import { EVENT_MANAGER_ADDRESS, TICKET_ADDRESS } from "@/lib/contracts/chain";
+import { FUJI_CONTRACTS } from "@/lib/contracts/fuji";
 import { derivePollNullifier, deriveProgramNullifier, deriveWalletNullifier, getNullifierSecret } from "@/lib/eligibility/nullifier.mjs";
 
 export async function homeEvents() {
@@ -119,13 +121,14 @@ export async function homeStats() {
     if (ticketWallets && registrationWallets && programWallets) studentsStamped = new Set([...ticketWallets.map(row => row.ownerWallet), ...registrationWallets.map(row => row.wallet), ...programWallets.map(row => row.recipientWallet).filter((value): value is string => Boolean(value))].map(value => value.toLowerCase())).size;
   }
   const configured = [
-    ["Event manager", process.env.NEXT_PUBLIC_EVENT_MANAGER_ADDRESS || process.env.NEXT_PUBLIC_EVENT_MANAGER_V2_ADDRESS],
-    ["Ticket", process.env.NEXT_PUBLIC_TICKET_ADDRESS],
-    ["Poll", process.env.NEXT_PUBLIC_POLL_ADDRESS],
-    ["Programs V2", process.env.NEXT_PUBLIC_PROGRAMS_ADDRESS],
-    ["Treasury & admin — Safe 2-of-3", process.env.NEXT_PUBLIC_SAFE_ADDRESS],
-    ["zkEmail", process.env.NEXT_PUBLIC_ZKEMAIL_ADDRESS],
-    ["SP1 verifier", process.env.NEXT_PUBLIC_SP1_VERIFIER_ADDRESS],
+    ["Event manager", EVENT_MANAGER_ADDRESS],
+    ["Ticket", TICKET_ADDRESS],
+    ["Poll", pollAddress()],
+    ["Programs V2", programAddress()],
+    ["Test tUSDC", tusdcAddress()],
+    ["Treasury & admin — Safe 2-of-3", process.env.NEXT_PUBLIC_SAFE_ADDRESS || FUJI_CONTRACTS.safe],
+    ["zkEmail", process.env.NEXT_PUBLIC_ZKEMAIL_ADDRESS || FUJI_CONTRACTS.zkEmail],
+    ["SP1 verifier", process.env.NEXT_PUBLIC_SP1_VERIFIER_ADDRESS || FUJI_CONTRACTS.sp1Verifier],
   ] as const;
   const contracts = configured.filter(([, address]) => /^0x[0-9a-fA-F]{40}$/.test(address ?? "")).map(([name, address]) => ({ name, address: address! }));
   return {
