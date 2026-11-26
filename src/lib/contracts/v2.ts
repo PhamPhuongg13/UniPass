@@ -1,4 +1,5 @@
 import { Contract, type ContractRunner } from "ethers";
+import { FUJI_CONTRACTS } from "@/lib/contracts/fuji";
 
 /** ABI for the active V2 contracts. */
 export const EVENT_MANAGER_V2_ABI = [
@@ -30,7 +31,7 @@ export const TICKET_V2_ABI = [
   "event TicketCheckedIn(uint256 indexed tokenId)",
 ] as const;
 
-export const EVENT_MANAGER_V2_ADDRESS = process.env.NEXT_PUBLIC_EVENT_MANAGER_ADDRESS || process.env.NEXT_PUBLIC_EVENT_MANAGER_V2_ADDRESS || "";
+export const EVENT_MANAGER_V2_ADDRESS = process.env.NEXT_PUBLIC_EVENT_MANAGER_ADDRESS || process.env.NEXT_PUBLIC_EVENT_MANAGER_V2_ADDRESS || FUJI_CONTRACTS.eventManager;
 
 export function eventManagerV2(runner: ContractRunner) {
   if (!EVENT_MANAGER_V2_ADDRESS) throw new Error("UniPass EventManager V2 is not deployed or configured.");

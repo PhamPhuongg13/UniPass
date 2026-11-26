@@ -1,5 +1,6 @@
 import { Contract, Wallet, getAddress } from "ethers";
 import { createReadOnlyFujiProvider } from "@/lib/contracts/chain";
+import { FUJI_CONTRACTS } from "@/lib/contracts/fuji";
 export const POLL_ABI = [
   "function createPoll(uint8 optionCount,uint64 closesAt) returns (uint256 pollId)",
   "function vote((uint256 pollId,uint8 option,bytes32 voterNullifier,uint256 chainId,address verifyingContract,uint64 expiresAt,bytes32 nonce,bytes32 purpose) auth,bytes signature)",
@@ -10,7 +11,7 @@ export const POLL_ABI = [
   "function owner() view returns (address)",
   "event PollCreated(uint256 indexed pollId,uint8 optionCount,uint64 closesAt)",
 ] as const;
-export function pollAddress() { return process.env.NEXT_PUBLIC_POLL_ADDRESS ? getAddress(process.env.NEXT_PUBLIC_POLL_ADDRESS) : null; }
+export function pollAddress() { return getAddress(process.env.NEXT_PUBLIC_POLL_ADDRESS || FUJI_CONTRACTS.poll); }
 export function pollProvider() { return createReadOnlyFujiProvider(); }
 export function pollRelayer(provider: ReturnType<typeof createReadOnlyFujiProvider>) {
   if (!process.env.POLL_RELAYER_PRIVATE_KEY) throw new Error("Poll relayer is not configured.");

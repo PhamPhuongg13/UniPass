@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { getRequestOrigin, getSessionWallet } from "@/lib/auth";
 import { pollInput } from "@/lib/polls/input.mjs";
 import { pollAddress, pollContract, pollProvider, pollRelayer, POLL_ABI } from "@/lib/contracts/poll";
+import { FUJI_CONTRACTS } from "@/lib/contracts/fuji";
 import { pollView } from "@/lib/polls/server";
 import { withRelayerLock } from "@/lib/contracts/relayer-lock";
 export const runtime = "nodejs";
@@ -24,8 +25,8 @@ export async function POST(request: Request) {
     if (Number((await provider.getNetwork()).chainId) !== 43113) throw new Error("Wrong chain");
     const relayer = pollRelayer(provider);
     const contract = pollContract(relayer);
-    const issuer = process.env.REGISTRATION_ISSUER_ADDRESS;
-    if (!issuer || String(await contract.issuer()).toLowerCase() !== issuer.toLowerCase() || String(await contract.owner()).toLowerCase() !== relayer.address.toLowerCase()) throw new Error("Poll owner or issuer mismatch");
+    const issuer = process.env.REGISTRATION_ISSUER_ADDRESS || FUJI_CONTRACTS.issuer;
+    if (String(await contract.issuer()).toLowerCase() !== issuer.toLowerCase() || String(await contract.owner()).toLowerCase() !== relayer.address.toLowerCase()) throw new Error("Poll owner or issuer mismatch");
     const { pollId, txHash } = await withRelayerLock(async () => {
       const sent = await contract.createPoll(parsed.data.options.length, Math.floor(parsed.data.closesAt.getTime() / 1000));
       const receipt = await sent.wait(1);
