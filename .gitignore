@@ -20,3 +20,4 @@ zkemail-local/*.json
 .vercel
 out-foundry
 cache-foundry
+.DS_Store
