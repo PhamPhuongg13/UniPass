@@ -1,0 +1,68 @@
+@layer pages {
+  /* ---------- Organizer check-in scanner ---------- */
+  .checkin-panel .checkin-controls {
+    display: grid;
+    grid-template-columns: minmax(170px, 0.7fr) minmax(240px, 1.3fr);
+    gap: var(--space-4);
+    align-items: end;
+  }
+
+  .checkin-camera {
+    display: none;
+    width: min(100%, 480px);
+    aspect-ratio: 4 / 3;
+    margin: var(--space-4) auto;
+    object-fit: cover;
+    background: #21152e;
+    border: var(--border);
+    border-radius: var(--radius-md);
+  }
+
+  .checkin-camera.is-open {
+    display: block;
+  }
+
+  /* ---------- Attendee ticket pass (QR) ---------- */
+  .ticket-pass-content {
+    margin-top: 18px;
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--line);
+  }
+
+  .ticket-pass-content > p {
+    text-align: center;
+  }
+
+  .ticket-pass-qr {
+    display: block;
+    width: min(100%, 320px);
+    height: auto;
+    margin: var(--space-2) auto 18px;
+    padding: 10px;
+    background: #fff;
+    border: var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-md);
+  }
+
+  .ticket-pass-content .seed-note {
+    max-width: 520px;
+    margin: var(--space-3) auto;
+  }
+
+  .ticket-pass .button {
+    margin-top: var(--space-2);
+  }
+
+  @media (max-width: 768px) {
+    .checkin-panel .checkin-controls {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (max-width: 480px) {
+    .ticket-pass-qr {
+      width: min(100%, 280px);
+    }
+  }
+}

@@ -1,5 +1,6 @@
 "use client";
 
+import { Notice } from "@/components/ui/Notice";
 import { useEffect, useRef, useState } from "react";
 import { useUniPassWallet } from "@/components/WalletProvider";
 import { eventManager, ticketContract, verifyContractLink } from "@/lib/contracts/chain";
@@ -132,10 +133,10 @@ export function CheckInMVP({ metadataId, chainEventId, organizerWallet }: { meta
     </div>
     <video ref={videoRef} className={cameraOpen ? "checkin-camera is-open" : "checkin-camera"} aria-label="Khung hình camera quét QR" muted playsInline />
     {cameraOpen && <p className="seed-note" role="status">Center the QR code in the camera. If it does not open, paste the code above.</p>}
-    <button className="button button-dark" disabled={busy || Boolean(pendingSync)}>{busy ? "Confirming on Fuji…" : "Confirm check-in on Fuji"}</button>
-    {pendingSync && <div className="notice warning" role="status"><p>Transaction {pendingSync.chainTx} was sent. If Fuji confirmed it but the record has not synced, retry sync without sending another transaction.</p><button className="button button-light" type="button" disabled={busy} onClick={() => { setBusy(true); setError(""); void syncCheckIn(pendingSync).catch(cause => setError(cause instanceof Error ? cause.message : "Could not sync.")).finally(() => setBusy(false)); }}>Sync record</button></div>}
-    {message && <p className="notice success" role="status">{message}</p>}
-    {error && <p className="notice warning" role="alert">{error}</p>}
+    <button className="button button-dark" disabled={busy || Boolean(pendingSync)} aria-busy={busy}>{busy ? "Confirming on Fuji…" : "Confirm check-in on Fuji"}</button>
+    {pendingSync && <Notice tone="warning"><p>Transaction {pendingSync.chainTx} was sent. If Fuji confirmed it but the record has not synced, retry sync without sending another transaction.</p><button className="button button-light" type="button" disabled={busy} onClick={() => { setBusy(true); setError(""); void syncCheckIn(pendingSync).catch(cause => setError(cause instanceof Error ? cause.message : "Could not sync.")).finally(() => setBusy(false)); }}>Sync record</button></Notice>}
+    {message && <Notice tone="success">{message}</Notice>}
+    {error && <Notice tone="danger">{error}</Notice>}
     <p className="seed-note">Only organizer or authorized staff wallets can send the transaction. The QR code is temporary; do not share it before check-in.</p>
   </form>;
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { Notice } from "@/components/ui/Notice";
 import { useState } from "react";
 import { useUniPassWallet } from "@/components/WalletProvider";
 import { useRouter } from "next/navigation";
@@ -49,5 +50,5 @@ export function PublishEventOnChainButton({ eventId, capacity, deadline, wallet,
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not create event on Fuji."); }
     finally { setBusy(false); }
   }
-  return <div className="chain-publish"><button className="button button-dark" type="button" onClick={publish} disabled={busy}>{busy?"Checking transaction…":chainTx?"Check sent transaction":"Create event on Fuji"}</button>{error&&<p className="notice warning" role="alert">{error}</p>}</div>;
+  return <div className="chain-publish"><button className="button button-dark" type="button" onClick={publish} disabled={busy} aria-busy={busy}>{busy?"Checking transaction…":chainTx?"Check sent transaction":"Create event on Fuji"}</button>{error&&<Notice tone="danger">{error}</Notice>}</div>;
 }

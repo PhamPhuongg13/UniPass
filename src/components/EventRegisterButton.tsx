@@ -1,9 +1,11 @@
 "use client";
 
+import { Notice } from "@/components/ui/Notice";
 import { useEffect, useState } from "react";
 import { useUniPassWallet } from "@/components/WalletProvider";
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 import { EVENT_MANAGER_ADDRESS, eventManager, eventManagerInterface, ticketInterface } from "@/lib/contracts/chain";
+import { txUrl } from "@/lib/explorer";
 
 type Result = { tokenId: string; txHash: string };
 
@@ -69,11 +71,11 @@ export function EventRegisterButton({ eventId, metadataId, wallet, eligibility, 
 
   const duplicate = error.includes("this passport already has a ticket") || error.includes("This wallet already has a ticket");
   return <div className="register-action">
-    {!wallet && <p className="notice warning">Sign in to register.</p>}
-    {wallet && !passportReady && <p className="notice warning">This needs a verified passport. <Link href="/verify-student">Get your UniPass →</Link></p>}
-    {wallet && eligibility !== "OPEN" && verified === false && passportReady && <p className="notice warning">Get your UniPass before receiving a ticket.</p>}
-    <button className="button button-dark" type="button" disabled={busy || !wallet || !passportReady} onClick={() => void register()}>{busy ? "Registering on Fuji…" : "Register for event"}</button>
-    {error && <div className="notice warning" role="alert" style={duplicate ? { borderColor: "#b91c1c", color: "#991b1b", background: "#fef2f2" } : undefined}><b>{error}</b>{eligibility !== "OPEN" && error.includes("verify school email") && <p><Link href="/verify-student">Get your UniPass</Link></p>}{duplicate && <p>Event #{eventId} · Contract {EVENT_MANAGER_ADDRESS}</p>}</div>}
-    {result && <div className="notice" role="status">NFT ticket #{result.tokenId} minted. <Link href={`/tickets/${result.tokenId}`}>Open ticket</Link> · <a href={`https://testnet.snowtrace.io/tx/${result.txHash}`} target="_blank" rel="noopener noreferrer">View transaction on Snowtrace</a></div>}
+    {!wallet && <Notice tone="warning">Sign in to register for this event.</Notice>}
+    {wallet && !passportReady && <Notice tone="warning">This event needs a verified passport. <Link className="text-link" href="/verify-student">Get your UniPass</Link></Notice>}
+    {wallet && eligibility !== "OPEN" && verified === false && passportReady && <Notice tone="warning">Get your UniPass before receiving a ticket.</Notice>}
+    <button className="button button-dark" type="button" disabled={busy || !wallet || !passportReady} aria-busy={busy} onClick={() => void register()}>{busy ? "Registering on Fuji…" : "Register for event"}</button>
+    {error && <Notice tone="danger"><b>{error}</b>{eligibility !== "OPEN" && error.includes("verify school email") && <p><Link className="text-link" href="/verify-student">Get your UniPass</Link></p>}{duplicate && <p>Event #{eventId} · Contract {EVENT_MANAGER_ADDRESS}</p>}</Notice>}
+    {result && <Notice tone="success">NFT ticket #{result.tokenId} minted. <Link href={`/tickets/${result.tokenId}`}>Open ticket</Link> · <a href={txUrl(result.txHash)} target="_blank" rel="noopener noreferrer">View transaction on Snowtrace</a></Notice>}
   </div>;
 }

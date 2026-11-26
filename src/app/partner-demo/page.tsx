@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 import { db } from "@/lib/db";
 import { PartnerStart } from "@/components/PartnerStart";
 export const dynamic="force-dynamic";

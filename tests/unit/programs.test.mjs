@@ -18,3 +18,11 @@ test("redirect allow-list checks exact origin and path",()=>{const list=["https:
 test("Noir public outputs decode a hashed email sender field",()=>{const spec=[{name:"email_sender",isHashed:true,maxLength:64,parts:[{isPublic:true}]},{name:"sender_domain",isHashed:false,maxLength:10,parts:[{isPublic:true}]},{name:"challenge",isHashed:false,maxLength:3,parts:[{isPublic:true}]}];const text=(s,len)=>[...Array.from(s,c=>`0x${c.charCodeAt(0).toString(16)}`),...Array(len-s.length).fill("0x0"),`0x${s.length.toString(16)}`];const signals=["0x0","0x0","0x0","0x0","0x1234",...text("edu.vn",10),...text("abc",3)];assert.deepEqual(decodeNoirPublicSignals(signals,spec),{email_sender:["0x1234"],sender_domain:["edu.vn"],challenge:["abc"]});});
 
 test("Programs V2 authorization domain and create calldata",()=>{const {domain,authorization}=buildStampAuthorization({programId:7,nullifier:base,recipient:contract,verifyingContract:contract,nowSeconds:100});assert.equal(PROGRAM_DOMAIN_VERSION,"2");assert.equal(domain.version,"2");assert.equal(authorization.programId,"7");const iface=new Interface(["function createProgram(uint8,uint32,uint64,uint256,uint256)"]);const data=iface.encodeFunctionData("createProgram",[1,5,1000,0,1000000]);assert.deepEqual(iface.decodeFunctionData("createProgram",data).map(String),["1","5","1000","0","1000000"]);});
+
+test("tUSDC amounts display without a trailing .0 and keep every base unit", async () => {
+  const { formatTusdc } = await import("../../src/lib/programs/amount.mjs");
+  assert.equal(formatTusdc("5000000"), "5");
+  assert.equal(formatTusdc(1234500000n), "1,234.5");
+  assert.equal(formatTusdc("1"), "0.000001");
+  assert.equal(formatTusdc("0"), "0");
+});

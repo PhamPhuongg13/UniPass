@@ -1,5 +1,6 @@
 "use client";
 
+import { Notice } from "@/components/ui/Notice";
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 
@@ -36,8 +37,8 @@ export function TicketCheckInPass({ tokenId, walletAddress, ownershipVerified = 
   return <section className="tool-panel ticket-pass" aria-labelledby="ticket-pass-title">
     <h2 id="ticket-pass-title">Ticket check-in code</h2>
     <p>A code is created after UniPass verifies the signed-in wallet owns the NFT on Fuji. It lasts two minutes and can be used once.</p>
-    {!walletAddress ? <p className="notice warning">Connect and sign in to view the ticket.</p> : !ownershipVerified ? <p className="notice warning">Verify ownership on Fuji before creating a check-in code.</p> : <button className="button button-dark" type="button" disabled={busy} onClick={() => void issue()}>{busy ? "Verifying ticket…" : pass ? "Create a new code" : "Create check-in code"}</button>}
-    {error && <p className="notice warning" role="alert">{error}</p>}
+    {!walletAddress ? <Notice tone="warning">Connect and sign in to view the ticket.</Notice> : !ownershipVerified ? <Notice tone="warning">Verify ownership on Fuji before creating a check-in code.</Notice> : <button className="button button-dark" type="button" disabled={busy} aria-busy={busy} onClick={() => void issue()}>{busy ? "Verifying ticket…" : pass ? "Create a new code" : "Create check-in code"}</button>}
+    {error && <Notice tone="danger">{error}</Notice>}
     {pass && <div className="ticket-pass-content" aria-live="polite">
       <img className="ticket-pass-qr" src={qr} alt={`Check-in QR for ticket ${tokenId}`} />
       <p><strong>{pass.eventTitle}</strong> · Ticket #{pass.tokenId}</p>

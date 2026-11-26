@@ -2,8 +2,10 @@
 import { useState } from "react";
 import { useUniPassWallet } from "@/components/WalletProvider";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 import { EligibilityPicker } from "@/components/EligibilityPicker";
+import { Field } from "@/components/ui/Field";
+import { Notice } from "@/components/ui/Notice";
 import type { Log, LogDescription } from "ethers";
 import { contractsConfigured, eventManager, eventManagerInterface, verifyContractLink } from "@/lib/contracts/chain";
 
@@ -91,16 +93,43 @@ export function EventDraftForm({ event }: { event?: EditableEvent }) {
     }
     finally { setBusy(false); }
   }
-  return <form action={submit} className="tool-panel"><div className="form-grid">
-    <label className="field full">Event title<input name="title" defaultValue={event?.title} required minLength={3} maxLength={140} placeholder="Your event title"/></label>
-    <label className="field">Category<select name="category" defaultValue={event?.category ?? "community"}><option value="community">Community</option><option value="tech">Tech & hackathons</option><option value="workshop">Workshop</option><option value="career">Careers</option><option value="club">Clubs</option></select></label>
-    <label className="field">Starts · Vietnam time<input name="startsAt" type="datetime-local" defaultValue={event ? toLocal(event.startsAt) : undefined} required aria-invalid={!!fieldErrors.startsAt}/>{fieldErrors.startsAt&&<small className="field-error">{fieldErrors.startsAt}</small>}</label><label className="field">Ends · Vietnam time<input name="endsAt" type="datetime-local" defaultValue={event ? toLocal(event.endsAt) : undefined} required aria-invalid={!!fieldErrors.endsAt}/>{fieldErrors.endsAt&&<small className="field-error">{fieldErrors.endsAt}</small>}</label>
-    <label className="field">Location<input name="location" defaultValue={event?.location} required minLength={2} maxLength={300} placeholder="Venue name or Online"/></label>
-    <label className="field">Capacity<input name="capacity" defaultValue={event?.metadataCapacity ?? undefined} type="number" min="1" max="100000" placeholder="120" required aria-invalid={!!fieldErrors.capacity}/>{fieldErrors.capacity&&<small className="field-error">{fieldErrors.capacity}</small>}</label>
-    <label className="field">Registration deadline · Vietnam time<input name="deadline" defaultValue={event?.registrationDeadline ? toLocal(event.registrationDeadline) : undefined} type="datetime-local" aria-invalid={!!fieldErrors.deadline}/>{fieldErrors.deadline&&<small className="field-error">{fieldErrors.deadline}</small>}</label>
-    <label className="field">Cover image URL<input name="coverUrl" defaultValue={event?.coverUrl ?? undefined} type="url" placeholder="https://…"/></label>
-    <label className="field full">Description<textarea name="description" defaultValue={event?.description} required minLength={10} maxLength={10000} placeholder="What will attendees experience?"/></label>
-    <EligibilityPicker eligibility={eligibility} onChange={setEligibility} selectedDomains={event?.allowedSchoolDomains} error={fieldErrors.schools}/>
-    <label className="check-inline full"><input name="isOnline" defaultChecked={event?.isOnline} type="checkbox"/><span>Online event</span></label>
-  </div>{!event && <div className="notice">Creating an event saves its details and sends createEvent on Fuji. Capacity is required; the default deadline is one hour before start.</div>}{error&&<div className="notice warning" role="alert">{error}{savedEventUrl&&<> <Link className="text-link" href={savedEventUrl}>Open event manager</Link></>}</div>}<button className="button button-dark" type="submit" disabled={busy}>{busy ? "Saving…" : event ? "Save changes" : "Create event"}</button></form>;
+  return (
+    <form action={submit} className="tool-panel form-stack">
+      <fieldset className="form-section">
+        <legend>Basics</legend>
+        <Field full label="Event title">{a11y => <input {...a11y} name="title" defaultValue={event?.title} required minLength={3} maxLength={140} placeholder="Your event title" />}</Field>
+        <Field label="Category">{a11y => (
+          <select {...a11y} name="category" defaultValue={event?.category ?? "community"}>
+            <option value="community">Community</option><option value="tech">Tech & hackathons</option><option value="workshop">Workshop</option><option value="career">Careers</option><option value="club">Clubs</option>
+          </select>
+        )}</Field>
+        <Field label="Location">{a11y => <input {...a11y} name="location" defaultValue={event?.location} required minLength={2} maxLength={300} placeholder="Venue name or Online" />}</Field>
+        <label className="check-inline full"><input name="isOnline" defaultChecked={event?.isOnline} type="checkbox" /><span>Online event</span></label>
+        <Field full label="Description">{a11y => <textarea {...a11y} name="description" defaultValue={event?.description} required minLength={10} maxLength={10000} placeholder="What will attendees experience?" />}</Field>
+        <Field full optional label="Cover image URL" help="Leave empty to use the default cover.">{a11y => <input {...a11y} name="coverUrl" defaultValue={event?.coverUrl ?? undefined} type="url" placeholder="https://…" />}</Field>
+      </fieldset>
+
+      <fieldset className="form-section">
+        <legend>Date & capacity</legend>
+        <p className="field-help full">All times are Vietnam time (UTC+7).</p>
+        <Field label="Starts" error={fieldErrors.startsAt}>{a11y => <input {...a11y} name="startsAt" type="datetime-local" defaultValue={event ? toLocal(event.startsAt) : undefined} required />}</Field>
+        <Field label="Ends" error={fieldErrors.endsAt}>{a11y => <input {...a11y} name="endsAt" type="datetime-local" defaultValue={event ? toLocal(event.endsAt) : undefined} required />}</Field>
+        <Field label="Capacity" help="Saved on-chain. Registration closes when it is full." error={fieldErrors.capacity}>{a11y => <input {...a11y} name="capacity" defaultValue={event?.metadataCapacity ?? undefined} type="number" min="1" max="100000" placeholder="120" required />}</Field>
+        <Field optional label="Registration deadline" help="Defaults to one hour before the start." error={fieldErrors.deadline}>{a11y => <input {...a11y} name="deadline" defaultValue={event?.registrationDeadline ? toLocal(event.registrationDeadline) : undefined} type="datetime-local" />}</Field>
+      </fieldset>
+
+      <EligibilityPicker eligibility={eligibility} onChange={setEligibility} selectedDomains={event?.allowedSchoolDomains} error={fieldErrors.schools} />
+
+      {!event && <Notice>Creating an event saves its details, then sends one <code>createEvent</code> transaction on Avalanche Fuji.</Notice>}
+      {error && (
+        <Notice tone="danger">
+          {error}
+          {savedEventUrl && <> <Link className="text-link" href={savedEventUrl}>Open event manager</Link></>}
+        </Notice>
+      )}
+      <div className="form-actions">
+        <button className="button button-dark" type="submit" disabled={busy} aria-busy={busy}>{busy ? "Saving…" : event ? "Save changes" : "Create event"}</button>
+      </div>
+    </form>
+  );
 }

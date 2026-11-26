@@ -1,7 +1,8 @@
 "use client";
 
+import { Notice } from "@/components/ui/Notice";
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 import { createReadOnlyFujiProvider, eventManager, ticketContract } from "@/lib/contracts/chain";
 import { discoverOwnedTokenIds } from "@/lib/tickets/discover-owned-tickets.mjs";
 import { canUseTicketOwnershipActions, deriveTicketPageState, type TicketOwnershipState, type TicketRpcState } from "@/lib/tickets/ticket-page-state.mjs";
@@ -305,8 +306,8 @@ export function WalletTickets({
       {loading ? "Loading tickets…" : error ? "Retry loading" : tokenId ? "Verify ownership" : "Load my tickets"}
     </button>
     {loading && tickets.length === 0 && <p className="seed-note" role="status">Loading metadata and checking ownership on Fuji…</p>}
-    {visibleNotice && <p className={`notice ${visibleNotice.tone === "warning" ? "warning" : ""}`} role="status">{visibleNotice.text}</p>}
-    {error && <p className="notice warning" role="alert">{error}</p>}
+    {visibleNotice && <Notice tone={visibleNotice.tone === "warning" ? "warning" : "info"}>{visibleNotice.text}</Notice>}
+    {error && <Notice tone="danger">{error}</Notice>}
     {!loading && !error && tickets.length === 0 && emptyOnChain && rpcState === "available" && <div><h2>No tickets yet</h2><p>Fuji confirms this wallet has no NFT tickets.</p></div>}
     {!loading && !error && tickets.length === 0 && metadataState === "loading" && <p className="seed-note">Click “Load my tickets” to check tickets on Fuji.</p>}
     {tickets.map(item => <article className="owned-ticket" key={item.tokenId} data-ownership={item.ownership}>
@@ -319,7 +320,7 @@ export function WalletTickets({
       </div>
       <Link className="button button-light" href={`/tickets/${item.tokenId}`}>Open ticket</Link>
     </article>)}
-    {hasMore && <button className="button button-light" type="button" disabled={loading} onClick={() => void load(offset + PAGE_SIZE, true)}>{loading ? "Loading tickets…" : "Load more tickets"}</button>}
+    {hasMore && <button className="button button-light" type="button" disabled={loading} aria-busy={loading} onClick={() => void load(offset + PAGE_SIZE, true)}>{loading ? "Loading tickets…" : "Load more tickets"}</button>}
     {tokenId && <p className="seed-note">Saved details do not prove ownership. Ticket actions require Fuji verification.</p>}
   </div>;
 }
