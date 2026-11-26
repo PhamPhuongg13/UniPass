@@ -50,3 +50,11 @@ test("DKIM domain policy and alignment", async () => {
   assert.equal(isAllowedStudentDomain("evil-edu.vn"), false);
   assert.equal(isAllowedStudentDomain("gmail.com"), false);
 });
+
+test("the shared school domain rule applies the lists it is given", async () => {
+  const { matchesStudentDomain } = await import("../../src/lib/eligibility/student-domain.mjs");
+  assert.equal(matchesStudentDomain("vnu.edu.vn", [".edu.vn"], []), true);
+  assert.equal(matchesStudentDomain("gmail.com", [".edu.vn"], []), false);
+  assert.equal(matchesStudentDomain("rmit.edu.au", [".edu.vn"], ["rmit.edu.au"]), true);
+  assert.equal(matchesStudentDomain(undefined, [".edu.vn"], []), false);
+});

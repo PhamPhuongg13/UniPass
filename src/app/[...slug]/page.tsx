@@ -19,6 +19,7 @@ import { PublishEventOnChainButton } from "@/components/PublishEventOnChainButto
 import { TicketDetailClient } from "@/components/TicketDetailClient";
 import { EventStaffManager } from "@/components/EventStaffManager";
 import { StudentEmailVerification } from "@/components/StudentEmailVerification";
+import { STUDENT_EMAIL_DOMAINS, STUDENT_EMAIL_SUFFIXES } from "@/lib/eligibility/student-domain.mjs";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FilterChip } from "@/components/ui/FilterChip";
 import { PendingRegion } from "@/components/layout/PendingRegion";
@@ -248,7 +249,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         title={<>Get your UniPass{period}</>}
         lede="Confirm your school email once. UniPass keeps only a one-way hash — never the address itself."
       >
-        <StudentEmailVerification wallet={wallet} />
+        <StudentEmailVerification wallet={wallet} studentDomains={{ suffixes: [...STUDENT_EMAIL_SUFFIXES], domains: [...STUDENT_EMAIL_DOMAINS] }} />
       </PageShell>
     );
   }

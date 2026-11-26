@@ -1,15 +1,10 @@
 import { dkimVerify } from "mailauth/lib/dkim/verify";
 import { simpleParser } from "mailparser";
 import { normalizeStudentEmail } from "./nullifier.mjs";
+import { isAllowedStudentDomain } from "./student-domain.mjs";
 
-export const STUDENT_EMAIL_SUFFIXES = Object.freeze((process.env.STUDENT_EMAIL_SUFFIXES || ".edu.vn").split(",").map(value => value.trim().toLowerCase().replace(/^\*/, "")).filter(value => /^\.[a-z0-9.-]+$/.test(value)));
-export const STUDENT_EMAIL_DOMAINS = Object.freeze((process.env.STUDENT_EMAIL_DOMAINS || "").split(",").map(value => value.trim().toLowerCase()).filter(Boolean));
-export function isAllowedStudentDomain(domain) {
-  if (typeof domain !== "string") return false;
-  const value = domain.trim().toLowerCase();
-  if (!/^[a-z0-9]+(?:[.-][a-z0-9]+)*$/.test(value) || value.includes("..")) return false;
-  return STUDENT_EMAIL_DOMAINS.includes(value) || STUDENT_EMAIL_SUFFIXES.some(suffix => value.endsWith(suffix) && value.length > suffix.length);
-}
+export { STUDENT_EMAIL_SUFFIXES, STUDENT_EMAIL_DOMAINS, isAllowedStudentDomain } from "./student-domain.mjs";
+
 const fail = (code, message) => ({ ok: false, code, message });
 
 export async function verifyStudentEmail(eml, { allowedDomains, expectedChallenge, resolver } = {}) {
