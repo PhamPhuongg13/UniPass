@@ -73,6 +73,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       return qs ? `/discover?${qs}` : "/discover";
     };
     const hasFilters = Boolean(query.q || query.category || query.eligibility || (query.sort && query.sort !== "soon"));
+    const hasResultFilters = Boolean(query.q || query.category || query.eligibility);
     const resultsTitle = query.category ? categoryLabel(query.category as EventCardData["category"]) : "All events";
     const eligibilityChips = [["", "Everyone welcome + students"], ["OPEN", "Open to everyone"], ["STUDENT", "Students only"]] as const;
 
@@ -129,7 +130,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           <PendingRegion label="Loading events…">
             {filtered.length ? (
               <div className="event-grid">{filtered.map(event => <EventTile key={event.id} event={event} />)}</div>
-            ) : hasFilters ? (
+            ) : hasResultFilters ? (
               <EmptyState
                 icon={CalendarDays}
                 title="No matching events"
