@@ -18,7 +18,13 @@ export const PROGRAM_ABI = [
   "event ProgramCreated(uint256 indexed programId,uint8 kind,uint32 cap,uint64 closesAt,uint256 amountPerClaim,uint256 maxAward)",
 ] as const;
 export function programAddress() { return getAddress(process.env.NEXT_PUBLIC_PROGRAMS_ADDRESS || FUJI_CONTRACTS.programs); }
-export function tusdcAddress() { return getAddress(process.env.NEXT_PUBLIC_TUSDC_ADDRESS || FUJI_CONTRACTS.tusdc); }
+export function tusdcAddress() {
+  const configured = process.env.NEXT_PUBLIC_TUSDC_ADDRESS;
+  if (configured) return getAddress(configured);
+  const customPrograms = process.env.NEXT_PUBLIC_PROGRAMS_ADDRESS;
+  if (customPrograms && getAddress(customPrograms).toLowerCase() !== FUJI_CONTRACTS.programs.toLowerCase()) return null;
+  return FUJI_CONTRACTS.tusdc;
+}
 export function programProvider() { return createReadOnlyFujiProvider(); }
 export function programRelayer(provider: ReturnType<typeof createReadOnlyFujiProvider>) { return pollRelayer(provider); }
 export function programContract(runner: ConstructorParameters<typeof Contract>[2]) { const address = programAddress(); if (!address) throw new Error("Programs contract is not configured."); return new Contract(address, PROGRAM_ABI, runner); }

@@ -31,7 +31,8 @@ export async function POST(request: Request) {
     const { chainProgramId, chainTx, approvalTx, fundingTx } = await withRelayerLock(async () => {
       const maxAward = data.kind === "SCHOLARSHIP" ? BigInt((data.extra as { awardAmount: string }).awardAmount) : BigInt(0);
       const budget = data.kind === "GIVEAWAY" ? BigInt(data.amountPerClaim) * BigInt(data.cap) : data.kind === "SCHOLARSHIP" ? maxAward * BigInt(Math.min(data.cap, 5)) : BigInt(0);
-      if (budget > BigInt(0)) { const tokenAddress = tusdcAddress(); const token = new Contract(tokenAddress, ["function balanceOf(address) view returns (uint256)"], relayer); if (BigInt(await token.balanceOf(relayer.address)) < budget) throw new Error("Sponsor treasury has insufficient tUSDC"); }
+      const tokenAddress = budget > BigInt(0) ? tusdcAddress() : null;
+      if (budget > BigInt(0)) { if (!tokenAddress) throw new Error("tUSDC is not configured"); const token = new Contract(tokenAddress, ["function balanceOf(address) view returns (uint256)"], relayer); if (BigInt(await token.balanceOf(relayer.address)) < budget) throw new Error("Sponsor treasury has insufficient tUSDC"); }
       const sent = await contract.createProgram(kinds.indexOf(data.kind), data.cap, Math.floor(data.closesAt.getTime() / 1000), BigInt(data.amountPerClaim), maxAward);
       const receipt = await sent.wait(1); if (!receipt || receipt.status !== 1) throw new Error("Creation failed");
       const iface = new Interface(PROGRAM_ABI); const log = receipt.logs.map((item: { topics: string[]; data: string }) => { try { return iface.parseLog(item); } catch { return null; } }).find((item: { name: string } | null) => item?.name === "ProgramCreated");
@@ -39,8 +40,7 @@ export async function POST(request: Request) {
       const chainProgramId = String(log.args.programId);
       let fundingTx: string | null = null;
       let approvalTx: string | null = null;
-      if (budget > BigInt(0)) {
-        const tokenAddress = tusdcAddress();
+      if (budget > BigInt(0) && tokenAddress) {
         const token = new Contract(tokenAddress, ["function approve(address,uint256) returns (bool)", "function balanceOf(address) view returns (uint256)"], relayer);
         const approval = await token.approve(await contract.getAddress(), budget);
         if ((await approval.wait(1))?.status !== 1) throw new Error("Approval failed");
