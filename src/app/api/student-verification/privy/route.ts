@@ -19,13 +19,22 @@ export async function POST(request: Request) {
   if (!process.env.PRIVY_APP_SECRET) return NextResponse.json({ error: "PRIVY_APP_SECRET is not configured." }, { status: 503 });
   const parsed = input.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Privy access token is missing." }, { status: 400 });
+  let secret: Buffer;
+  try { secret = getNullifierSecret(); }
+  catch { return NextResponse.json({ error: "Email security secret is not configured on the server." }, { status: 503 }); }
+  let verified: Awaited<ReturnType<typeof getVerifiedPrivyUser>>;
+  try { verified = await getVerifiedPrivyUser(parsed.data.accessToken); }
+  catch (cause) {
+    console.error("Privy token or embedded wallet verification failed.", cause);
+    return NextResponse.json({ error: "Could not verify your Privy session. Sign in again." }, { status: 401 });
+  }
+  const { user, wallet } = verified;
+  if (wallet !== session.wallet) return NextResponse.json({ error: "Privy wallet does not match UniPass session." }, { status: 403 });
+  const selected = selectSchoolEmail(user.linked_accounts);
+  if (!selected) return NextResponse.json({ code: "NO_SCHOOL_EMAIL" }, { status: 404 });
+  const emailNullifier = deriveEmailNullifier(secret, selected.email);
+  const sourceChallengeHash = createHash("sha256").update(`privy:${user.id}:${Date.now()}:${randomBytes(16).toString("hex")}`).digest("hex");
   try {
-    const { user, wallet } = await getVerifiedPrivyUser(parsed.data.accessToken);
-    if (wallet !== session.wallet) return NextResponse.json({ error: "Privy wallet does not match UniPass session." }, { status: 403 });
-    const selected = selectSchoolEmail(user.linked_accounts);
-    if (!selected) return NextResponse.json({ code: "NO_SCHOOL_EMAIL" }, { status: 404 });
-    const emailNullifier = deriveEmailNullifier(getNullifierSecret(), selected.email);
-    const sourceChallengeHash = createHash("sha256").update(`privy:${user.id}:${Date.now()}:${randomBytes(16).toString("hex")}`).digest("hex");
     const outcome = await db.$transaction(tx => upsertStudentEligibility(tx, {
       wallet, emailNullifier, senderDomain: selected.domain, verificationMode: "privy-email",
       blueprintId: "privy-email-v1", policyVersion: "privy-email-v1", sourceChallengeHash,
@@ -33,5 +42,8 @@ export async function POST(request: Request) {
     if (outcome.code === "limit") return NextResponse.json({ error: "Email was rebound to a wallet more than five times." }, { status: 429 });
     if (outcome.code !== "ok") return NextResponse.json({ error: "Could not save verification." }, { status: 409 });
     return NextResponse.json({ verified: true, school: schoolLabel(selected.domain), expiresAt: outcome.expiresAt.toISOString() }, { headers: { "Cache-Control": "no-store, private" } });
-  } catch { return NextResponse.json({ error: "Could not verify school email through Privy." }, { status: 503 }); }
+  } catch (cause) {
+    console.error("Could not record Privy student verification.", cause);
+    return NextResponse.json({ error: "Could not record verification. Please retry." }, { status: 503 });
+  }
 }
