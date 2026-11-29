@@ -7,6 +7,7 @@ import { ChevronDown, Menu, WalletCards, X } from "lucide-react";
 import { useUniPassWallet } from "@/components/WalletProvider";
 import { APP_ID_STATE } from "@/lib/privy/app-id";
 import { shortHash } from "@/lib/explorer";
+import { LogoMark, LogoWordmark } from "@/components/brand/Logo";
 
 type NavItem = { label: string; href: string; group: "explore" | "build"; match?: string[] };
 
@@ -129,8 +130,8 @@ export function SiteHeader() {
       <header className="topbar">
         <div className="topbar-inner">
           <Link href="/" className="brand" aria-label="UniPass home">
-            <span className="brand-mark" aria-hidden="true">u.</span>
-            <span className="brand-word" aria-hidden="true">uni<span className="brand-heavy">pass</span></span>
+            <LogoMark className="brand-mark" />
+            <LogoWordmark className="brand-word" />
           </Link>
 
           <nav className="main-nav" aria-label="Main">

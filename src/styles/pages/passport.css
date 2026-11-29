@@ -25,10 +25,12 @@
     letter-spacing: var(--tracking-eyebrow);
   }
 
-  .pass-top b {
+  /* Mono mark: the cover is the same purple as this bar, so the full-colour logo would vanish. */
+  .pass-logo {
+    flex: none;
+    width: calc(30px * 112 / 121);
+    height: 30px;
     color: var(--lime);
-    font: 700 28px / 1 var(--font-display);
-    letter-spacing: -0.08em;
   }
 
   .pass-identity {

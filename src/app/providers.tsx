@@ -13,6 +13,6 @@ export function Providers({ children }: { children: React.ReactNode }) {
     defaultChain: avalancheFuji,
     supportedChains: [avalancheFuji],
     embeddedWallets: { ethereum: { createOnLogin: "all-users" } },
-    appearance: { theme: "light", accentColor: "#fa58a0" },
+    appearance: { theme: "light", accentColor: "#fb2a68", logo: "/brand/unipass-logo.png" },
   }}><WalletProvider><PendingNavigationProvider>{children}</PendingNavigationProvider></WalletProvider></PrivyProvider>;
 }

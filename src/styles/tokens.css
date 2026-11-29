@@ -10,7 +10,7 @@
     color-scheme: light;
 
     /* Color — neutrals */
-    --ink: #20172f;
+    --ink: #24084e; /* logo purple */
     --paper: #fffaf1;
     --surface: #fff;
     --surface-alt: #f6f1e7;
@@ -20,8 +20,8 @@
     --violet: #5a48d0; /* 6.2:1 on paper, used for links and accents in text */
 
     /* Color — accents (backgrounds only, always paired with --ink text) */
-    --pink: #fa58a0;
-    --lime: #c6f36a;
+    --pink: #fb2a68; /* logo pink, 4.6:1 under --ink */
+    --lime: #b9dc4c; /* logo lime */
     --lilac: #c4b2ff;
     --mint: #46dfb0;
     --blue: #5454f4;

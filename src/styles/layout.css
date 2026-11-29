@@ -37,30 +37,28 @@
     padding-inline: var(--gutter);
   }
 
+  /* Mark and wordmark share a 121-unit-tall box, so one height keeps the lockup in proportion. */
   .brand {
+    --brand-h: 42px;
     display: inline-flex;
     align-items: center;
-    gap: 10px;
+    gap: calc(var(--brand-h) * 12 / 121);
     flex: none;
-    font: 500 22px/1 var(--font-display);
-    letter-spacing: -0.04em;
+  }
+
+  .brand-mark,
+  .brand-word {
+    display: block;
+    flex: none;
+    height: var(--brand-h);
   }
 
   .brand-mark {
-    display: grid;
-    place-items: center;
-    width: 36px;
-    height: 36px;
-    background: var(--pink);
-    border: var(--border);
-    border-radius: 50%;
-    box-shadow: var(--shadow-sm);
-    font-weight: 700;
-    font-size: 19px;
+    width: calc(var(--brand-h) * 112 / 121);
   }
 
-  .brand-heavy {
-    font-weight: 700;
+  .brand-word {
+    width: calc(var(--brand-h) * 272 / 121);
   }
 
   .main-nav {
@@ -276,14 +274,7 @@
     }
 
     .brand {
-      font-size: 19px;
-      gap: 8px;
-    }
-
-    .brand-mark {
-      width: 32px;
-      height: 32px;
-      font-size: 17px;
+      --brand-h: 36px;
     }
 
     .wallet-button {
@@ -292,7 +283,7 @@
   }
 
   @media (max-width: 360px) {
-    .brand-word {
+    .topbar .brand-word {
       display: none;
     }
 
@@ -460,13 +451,7 @@
   }
 
   .site-footer .brand {
-    font-size: 20px;
-  }
-
-  .site-footer .brand-mark {
-    width: 32px;
-    height: 32px;
-    font-size: 17px;
+    --brand-h: 40px;
   }
 
   .footer-tagline {
