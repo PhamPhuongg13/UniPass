@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { ShieldCheck } from "lucide-react";
+import { LogoMark } from "@/components/brand/Logo";
 import { KindIcon, kindLabel } from "@/components/ui/KindIcon";
 import { shortHash, txUrl } from "@/lib/explorer";
 
@@ -49,7 +50,7 @@ export function PassportCard({
     <article className="passport-card" aria-label={heading}>
       <div className="pass-top">
         <span>UNIPASS · STUDENT PASSPORT</span>
-        <b aria-hidden="true">u.</b>
+        <LogoMark variant="mono" className="pass-logo" />
       </div>
       <div className="pass-identity">
         <span className="badge badge-lime">{school}</span>

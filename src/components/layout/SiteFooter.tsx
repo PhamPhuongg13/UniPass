@@ -1,4 +1,5 @@
 import Link from "@/components/ui/AppLink";
+import { LogoMark, LogoWordmark } from "@/components/brand/Logo";
 
 const columns = [
   {
@@ -30,8 +31,8 @@ export function SiteFooter() {
       <div className="site-footer-inner">
         <div className="footer-brand">
           <Link href="/" className="brand" aria-label="UniPass home">
-            <span className="brand-mark" aria-hidden="true">u.</span>
-            <span>uni<span className="brand-heavy">pass</span></span>
+            <LogoMark className="brand-mark" />
+            <LogoWordmark className="brand-word" />
           </Link>
           <p className="footer-tagline">Your student passport on Avalanche. Verify once, keep your email private, get one stamp per program.</p>
         </div>
